@@ -496,6 +496,26 @@ impl Window {
         }
     }
 
+    /// Answer one request coming through the Tauri bridge.
+    ///
+    /// This is the same state machine as the local HTTP server: the same
+    /// origin checks, the same secret, the same settings and history. Only
+    /// the transport changes, so the page gets real answers without WebView2.
+    #[allow(dead_code)] // used by the Tauri library, not by the CLI binary
+    pub fn bridge(&self, method: &str, what: &str, body: &str) -> Answer {
+        let path = format!("/{}/{}", self.secret, what);
+        let origin = format!("http://127.0.0.1:{}", self.port);
+        let head = format!(
+            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: {origin}\r\n\
+             Content-Length: {}\r\n\r\n",
+            self.port,
+            body.len()
+        );
+        let mut raw = head.into_bytes();
+        raw.extend_from_slice(body.as_bytes());
+        self.answer(&raw)
+    }
+
     /// Whether this is the first address, used now for the only time.
     fn first(&self, path: &str) -> bool {
         let mut once = self.once.lock().unwrap_or_else(|e| e.into_inner());
