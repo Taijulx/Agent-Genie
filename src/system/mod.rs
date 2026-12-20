@@ -22,6 +22,8 @@ use crate::{
     voice::settings::TalkKey,
 };
 
+#[cfg(target_os = "android")]
+mod android;
 mod covers;
 mod layout;
 #[cfg(target_os = "linux")]
@@ -38,6 +40,8 @@ mod who_process;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(target_os = "android")]
+use android::Android as Current;
 #[cfg(target_os = "linux")]
 use linux::Linux as Current;
 #[cfg(target_os = "macos")]
@@ -45,8 +49,13 @@ use mac::Mac as Current;
 #[cfg(windows)]
 use windows::Windows as Current;
 
-#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-compile_error!("Mikuda is made for Windows, Mac and Linux only");
+#[cfg(not(any(
+    windows,
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "android"
+)))]
+compile_error!("Mikuda is made for Windows, Mac, Linux and Android only");
 
 /// The window in front.
 #[derive(Clone, Debug, PartialEq)]

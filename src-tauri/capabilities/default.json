@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Bridge and window commands needed for the page to boot.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "allow-window-word",
+    "allow-host-get",
+    "allow-host-post",
+    "allow-ping"
+  ]
+}

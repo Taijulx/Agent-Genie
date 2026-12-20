@@ -1,5 +1,8 @@
-//! Puts Mikuda's icon into the Windows program, and WebView2's loader beside
-//! it for the app window.
+//! Puts the icon into the old Windows host, and builds Tauri's context.
+//!
+//! Cargo.toml is at the repository root but tauri.conf.json lives in
+//! src-tauri/, so both tauri-build and `tauri::generate_context!` are told the
+//! path explicitly. See src/lib.rs.
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -9,9 +12,37 @@ use std::{
 fn main() {
     println!("cargo:rerun-if-changed=assets/mikuda.rc");
     println!("cargo:rerun-if-changed=assets/mikuda.ico");
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
-        return;
+    println!("cargo:rerun-if-changed=src-tauri/tauri.conf.json");
+
+    // Old hand-written WebView2 host. Keep it only for Windows targets and
+    // only when its feature is on. This is a *target* check: build scripts run
+    // on the host, so #[cfg(target_os)] would be wrong here. Cargo passes
+    // enabled features to build scripts as CARGO_FEATURE_* environment vars.
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && env::var_os("CARGO_FEATURE_LEGACY_WEBVIEW2").is_some()
+    {
+        icon();
+        loader(&PathBuf::from(env::var_os("OUT_DIR").unwrap_or_default()));
     }
+
+    // Tauri generated context, capabilities and (on Android) Gradle files.
+    // The config and capabilities are in src-tauri/, not beside this manifest.
+    tauri_build::try_build(
+        tauri_build::Attributes::new()
+            .config_path("src-tauri/tauri.conf.json")
+            .capabilities_path_pattern("src-tauri/capabilities/**/*.json")
+            .app_manifest(tauri_build::AppManifest::new().commands(&[
+                "window_word",
+                "host_get",
+                "host_post",
+                "ping",
+            ])),
+    )
+    .expect("failed to run tauri-build");
+}
+
+/// Icon resource for the legacy Windows host.
+fn icon() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap_or_default());
     let object = out.join("icon.o");
     let made = Command::new("windres")
@@ -24,11 +55,10 @@ fn main() {
         // The program works without it.
         println!("cargo:warning=windres was not found, so the program has no icon");
     }
-    loader(&out);
 }
 
-/// WebView2Loader.dll comes with the webview2-com-sys library. Mikuda loads
-/// it from beside the program; without it the window is Edge.
+/// WebView2Loader.dll comes with the webview2-com-sys library. The legacy host
+/// loads it from beside the program; without it that window is Edge.
 fn loader(out: &Path) {
     let arch = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
         Ok("x86_64") => "x64",

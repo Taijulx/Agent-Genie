@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mikuda</title>
+<style>
+:root {
+  --back: #fff; --deep: rgb(249, 249, 250); --panel: rgb(248, 248, 249); --card: #fff; --line: rgb(232, 234, 238);
+  --ink: rgb(2, 8, 24); --onink: #fff; --field2: rgb(245, 245, 246); --pick: rgb(229, 231, 235);
+  --words: rgb(18, 20, 24); --quiet: rgb(100, 106, 116); --blue: rgb(14, 120, 255);
+  --soft: rgba(14, 120, 255, .1); --hover: rgba(18, 20, 24, .05); --mine: rgb(236, 238, 241);
+  --amber: rgb(196, 120, 0); --red: rgb(214, 48, 78); --green: rgb(22, 150, 92);
+  --shade: rgba(14, 15, 18, .28); --glass: rgba(255, 255, 255, .86);
+  --dock: rgb(237, 239, 243); --field: #fff;
+  /* In the dark, a card and a button stand out by their grey, not by a line. */
+  --side: light-dark(#fff, rgb(24, 24, 26)); --well: light-dark(rgb(248, 248, 249), rgb(36, 36, 39));
+  --button: light-dark(#fff, rgb(56, 56, 60)); --edge: light-dark(rgb(232, 234, 238), transparent);
+  --said: light-dark(rgb(2, 8, 24), rgb(60, 60, 64)); --onsaid: light-dark(#fff, rgb(247, 244, 239));
+  --move: 180ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --back: rgb(24, 24, 26); --deep: rgb(16, 16, 18); --panel: rgb(32, 32, 35); --card: rgb(42, 42, 45); --line: rgb(50, 50, 53);
+  --ink: rgb(247, 244, 239); --onink: rgb(16, 16, 18); --field2: rgb(36, 36, 39); --pick: rgb(44, 44, 47);
+  --words: rgb(247, 244, 239); --quiet: rgb(163, 163, 163); --soft: rgba(14, 120, 255, .2);
+  --hover: rgba(247, 244, 239, .06); --mine: rgb(56, 56, 60);
+  --amber: rgb(240, 170, 60); --red: rgb(250, 100, 120); --green: rgb(70, 200, 130);
+  --shade: rgba(0, 0, 0, .5); --glass: rgba(26, 26, 28, .9);
+  --dock: rgb(50, 50, 54); --field: rgb(42, 42, 45);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --back: rgb(24, 24, 26); --deep: rgb(16, 16, 18); --panel: rgb(32, 32, 35); --card: rgb(42, 42, 45); --line: rgb(50, 50, 53);
+  --ink: rgb(247, 244, 239); --onink: rgb(16, 16, 18); --field2: rgb(36, 36, 39); --pick: rgb(44, 44, 47);
+    --words: rgb(247, 244, 239); --quiet: rgb(163, 163, 163); --soft: rgba(14, 120, 255, .2);
+    --hover: rgba(247, 244, 239, .06); --mine: rgb(56, 56, 60);
+    --amber: rgb(240, 170, 60); --red: rgb(250, 100, 120); --green: rgb(70, 200, 130);
+    --shade: rgba(0, 0, 0, .5); --glass: rgba(26, 26, 28, .9);
+    --dock: rgb(50, 50, 54); --field: rgb(42, 42, 45);
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) { :root { --move: 0ms; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--back); color: var(--words); overflow: hidden;
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 12px; font-weight: 600; color: var(--quiet); text-transform: uppercase; letter-spacing: .05em; }
+.quiet { color: var(--quiet); }
+.small { font-size: 12px; }
+.grow { flex: 1; min-width: 0; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row.wrap { flex-wrap: wrap; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+button, select, textarea, input {
+  font: inherit; color: inherit; border-radius: 10px; border: 1px solid var(--edge);
+  background: var(--button); padding: 6px 12px;
+  transition: background var(--move), border-color var(--move), color var(--move);
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--quiet); }
+button.main { background: var(--blue); border-color: var(--blue); color: #fff; }
+button.stop { background: var(--ink); color: var(--onink); border-color: var(--ink); }
+button.plain { border-color: transparent; background: transparent; }
+button.plain:hover:not(:disabled) { background: var(--hover); border-color: transparent; }
+button.danger { color: var(--red); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.pointed { outline: 3px solid var(--blue); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .pointed { transition: outline-offset 200ms; } }
+.icon { width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
+
+/* Pill switches. */
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.switch + .switch { border-top: 1px solid var(--line); }
+.switch > button[role="switch"] { width: 40px; height: 24px; padding: 0; border-radius: 12px; position: relative; flex: none; background: var(--mine); border-color: var(--line); }
+.switch > button[role="switch"]::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--quiet); transition: left var(--move);
+}
+.switch > button[role="switch"][aria-checked="true"] { background: var(--blue); border-color: var(--blue); }
+.switch > button[role="switch"][aria-checked="true"]::after { left: 19px; background: #fff; }
+.seg { display: inline-flex; background: var(--mine); border-radius: 9px; padding: 2px; gap: 2px; }
+.seg button { border: 0; border-radius: 7px; padding: 3px 10px; font-size: 12px; background: transparent; color: var(--quiet); }
+.seg button[aria-pressed="true"] { background: light-dark(#fff, rgb(84, 84, 88)); color: var(--words); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+
+/* The window: a thin bar of places, a list, and the main part. */
+#app { display: grid; grid-template-columns: 72px 264px minmax(0, 1fr); height: 100%; }
+#rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0; background: var(--deep); border-right: 1px solid var(--line); overflow-y: auto; scrollbar-width: none; }
+#rail .icon { position: relative; width: 42px; height: 42px; flex: none; border-radius: 12px; border-color: transparent; background: transparent; color: var(--quiet); }
+#rail .icon svg { width: 20px; height: 20px; }
+#rail .icon:hover { background: var(--hover); color: var(--words); }
+#rail .icon[aria-current="page"] { background: var(--pick); color: var(--words); }
+#rail .gap { flex: 1; }
+.badge { position: absolute; top: -3px; right: -6px; min-width: 18px; height: 16px; padding: 0 5px; border-radius: 8px; background: var(--blue); color: #fff; font-size: 10px; line-height: 16px; font-weight: 600; text-align: center; }
+.badge:empty { display: none; }
+#me { position: relative; width: 44px; height: 44px; flex: none; padding: 0; border-color: transparent; background: transparent; }
+#me img { width: 44px; height: 44px; }
+#me .lamp { position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); border: 2px solid var(--deep); }
+#me .lamp.busy { background: var(--blue); }
+#me .lamp.wait { background: var(--amber); }
+#me .lamp.bad { background: var(--red); }
+
+#list { background: var(--side); display: flex; flex-direction: column; min-height: 0; padding: 16px 16px 12px; gap: 14px; border-right: 1px solid var(--line); }
+.listhead { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.listhead h2 { font-size: 15px; font-weight: 650; }
+.listhead .icon { margin-right: -8px; color: var(--quiet); }
+.ink { background: var(--ink); border-color: var(--ink); color: var(--onink); font-weight: 600; }
+.ink:hover:not(:disabled) { border-color: var(--ink); opacity: .88; }
+.search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--edge); background: var(--well); border-radius: 12px; padding: 0 12px; color: var(--quiet); }
+.search:focus-within { border-color: var(--blue); }
+.search svg { width: 16px; height: 16px; }
+#search { border: 0; background: transparent; padding: 8px 0; width: 100%; color: var(--words); }
+#search:focus-visible { outline: none; }
+.pane { display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; scrollbar-width: thin; }
+.pane.shown { display: flex; }
+.pane > * { flex: none; }
+.blurb { color: var(--quiet); font-size: 13px; }
+.panehead { display: flex; align-items: center; gap: 8px; }
+.cap { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; border-radius: 8px; background: transparent; padding: 4px 0; font-size: 13px; font-weight: 500; color: var(--quiet); text-align: left; text-transform: none; letter-spacing: 0; }
+.cap svg { width: 16px; height: 16px; }
+.cap .chev { margin-left: auto; width: 14px; height: 14px; transition: transform var(--move); }
+.cap[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+.folder { background: var(--well); border: 1px solid var(--edge); border-radius: 14px; padding: 4px; }
+.folder .cap { padding: 8px 10px; color: var(--words); font-weight: 600; }
+.folder .cap > svg:first-child { color: var(--blue); }
+.folder .chat-item { background: var(--mine); grid-template-columns: 34px minmax(0, 1fr) auto; padding: 8px; }
+.folder .chat-item img { width: 34px; height: 34px; }
+#savedtop, .dayitems { display: flex; flex-direction: column; gap: 2px; }
+.savedrow { display: flex; align-items: center; border-radius: 10px; }
+.savedrow:hover { background: var(--hover); }
+.savedrow .use { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 8px; text-align: left; font-weight: 600; font-size: 13px; }
+.savedrow .use span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.savedrow .more { border: 0; background: transparent; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; color: var(--quiet); }
+.more svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.letter { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.letter svg { width: 14px; height: 14px; }
+.t0 { background: rgba(14, 140, 240, .15); color: light-dark(rgb(10, 112, 200), rgb(110, 185, 255)); }
+.t1 { background: rgba(240, 120, 50, .16); color: light-dark(rgb(190, 80, 20), rgb(255, 165, 110)); }
+.t2 { background: rgba(150, 80, 230, .16); color: light-dark(rgb(130, 66, 210), rgb(200, 160, 255)); }
+.t3 { background: rgba(20, 170, 110, .16); color: light-dark(rgb(14, 124, 80), rgb(100, 215, 165)); }
+.t4 { background: rgba(230, 60, 130, .14); color: light-dark(rgb(190, 36, 100), rgb(255, 140, 185)); }
+.chat-item { width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; border: 0; border-radius: 12px; background: var(--well); padding: 8px 10px; text-align: left; }
+.chat-item:hover:not(:disabled) { background: var(--mine); }
+.chat-item img { width: 32px; height: 32px; grid-row: 1 / 3; }
+.chat-item .who { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 13px; }
+.chat-item b { font-weight: 650; }
+.tag { font-size: 11px; color: var(--quiet); background: var(--mine); border-radius: 6px; padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.chat-item .at { font-size: 11px; color: var(--quiet); }
+.chat-item .last { grid-column: 2 / 4; font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
+.list .cap { padding: 8px 8px 4px; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 9px 8px; border: 0; border-radius: 10px; background: transparent; text-align: left; width: 100%; }
+.item:hover { background: var(--hover); }
+.item[aria-current="true"] { background: var(--mine); }
+.item .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.item .when { font-size: 11px; color: var(--quiet); text-align: right; }
+.item .sub { grid-column: 1 / -1; font-size: 12px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .danger { padding: 2px 8px; font-size: 12px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: var(--green); }
+.dot.bad { background: var(--red); }
+.dot.cut { background: var(--amber); }
+.empty { padding: 18px 10px; text-align: center; color: var(--quiet); font-size: 13px; }
+
+#main { container: main / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0 16px 16px 20px; }
+#status { display: flex; align-items: center; gap: 10px; flex: none; height: 72px; }
+#headface { width: 32px; height: 32px; flex: none; }
+#status .name { font-size: 19px; font-weight: 600; }
+#state { font-size: 12px; color: var(--quiet); background: var(--mine); border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
+#doing { min-width: 0; color: var(--quiet); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#everything { display: flex; align-items: center; gap: 10px; width: 264px; flex: none; height: 38px; padding: 0 6px 0 12px; border-color: transparent; background: var(--field2); color: var(--quiet); text-align: left; }
+#everything svg { width: 16px; height: 16px; color: var(--words); opacity: .7; }
+#everything span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#everything kbd { background: var(--button); color: var(--words); border-color: transparent; border-radius: 7px; padding: 4px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(10, 16, 32, .08); }
+#status .pill { height: 40px; min-width: 112px; border-radius: 20px; font-size: 15px; }
+#panel { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; overflow: hidden; }
+#banner { margin: 12px 14px 0; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 10px; display: none; }
+#banner.shown { display: block; }
+#banner.problem { border-left-color: var(--red); }
+.view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+.view.shown { display: flex; }
+
+/* Home: what one sees before the first words. */
+#home { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px; scrollbar-width: thin; }
+#chatview.home #home { display: flex; }
+#chatview.home #chat { display: none; }
+.homein { margin: auto; width: 100%; max-width: 830px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.hello { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding-bottom: clamp(0px, 5vh, 56px); }
+.hello img { width: 84px; height: 84px; margin-bottom: 10px; }
+.hello h2 { font-size: 32px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+.hello p { font-size: 17px; color: var(--quiet); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; }
+.tile { min-height: 144px; min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--edge); border-radius: 16px; box-shadow: 0 1px 4px rgba(10, 16, 32, .04); overflow: hidden; }
+.tile .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; background: var(--well); color: var(--quiet); font-size: 12px; }
+.tile .foot button { border: 0; background: transparent; color: light-dark(rgb(14, 120, 255), rgb(90, 165, 255)); padding: 4px; margin-right: -4px; font-size: 12px; }
+.tile.hero { background: linear-gradient(135deg, light-dark(rgb(50, 53, 58), rgb(66, 66, 70)), light-dark(rgb(22, 24, 28), rgb(42, 42, 45)) 70%); color: #fff; padding: 13px 15px; gap: 9px; }
+.hero .top { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; }
+.hero .top img { width: 24px; height: 24px; }
+.hero .top .chip { margin-left: auto; min-width: 0; background: rgb(10, 110, 230); color: #fff; border-radius: 7px; padding: 3px 8px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero p { font-size: 12.5px; line-height: 1.55; }
+#hometasks { display: flex; flex-direction: column; padding: 8px 8px 6px; }
+#hometasks button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 6px 8px; font-size: 12px; font-weight: 500; text-align: left; min-width: 0; }
+#hometasks button:hover { background: var(--hover); }
+#hometasks svg { width: 14px; height: 14px; color: var(--quiet); }
+#hometasks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.promptrow { display: flex; align-items: flex-start; padding: 10px 8px 8px; }
+#prompt { flex: 1; min-width: 0; border: 0; background: transparent; padding: 5px 8px; font-size: 12.5px; line-height: 1.55; font-weight: 600; text-align: left; }
+#prompt:hover { background: var(--hover); }
+#nextprompt { border: 0; background: transparent; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--quiet); }
+.quicklinks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; }
+.quicklinks button { background: var(--card); display: flex; align-items: center; justify-content: center; gap: 9px; height: 46px; padding: 0 10px; border-radius: 23px; color: var(--quiet); font-size: 13px; font-weight: 500; white-space: nowrap; box-shadow: 0 1px 4px rgba(10, 16, 32, .04); }
+.quicklinks button:hover { color: var(--words); }
+.quicklinks .letter { width: 26px; height: 26px; }
+.quicklinks .letter svg { width: 14px; height: 14px; }
+
+/* The chat. */
+#chat { flex: 1; overflow-y: auto; padding: 20px max(20px, calc((100% - 860px) / 2)); display: flex; flex-direction: column; gap: 8px; min-height: 0; scrollbar-width: thin; }
+.day { align-self: center; color: var(--quiet); font-size: 12px; margin: 8px 0 6px; }
+.msg { display: flex; gap: 10px; align-items: flex-start; max-width: 80%; }
+.msg.you { align-self: flex-end; }
+.msg.from { align-self: flex-start; }
+.msg .av { width: 32px; height: 32px; flex: none; }
+.msg .pad { width: 32px; flex: none; }
+.msg .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.msg .by { font-size: 12px; font-weight: 600; padding-left: 2px; }
+.bubble { padding: 10px 15px; border-radius: 16px; background: var(--card); border: 1px solid var(--edge); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.you .bubble { background: var(--said); border-color: var(--said); color: var(--onsaid); border-bottom-right-radius: 6px; }
+.msg.from .bubble { border-top-left-radius: 6px; }
+.note { align-self: center; color: var(--quiet); font-size: 12px; text-align: center; max-width: 85%; white-space: pre-wrap; }
+.took { display: block; font-size: 11px; color: var(--quiet); font-weight: 400; margin-top: 2px; }
+#compose { flex: none; width: 100%; max-width: 928px; margin: 0 auto; padding: 0 20px 14px; display: flex; flex-direction: column; gap: 12px; }
+.dock { background: var(--dock); border: 1px solid var(--edge); border-radius: 22px; min-width: 0; box-shadow: 0 6px 22px rgba(10, 16, 32, .05); }
+.ways { display: flex; gap: 6px; padding: 5px 14px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.ways button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 9px; padding: 5px 10px; font-size: 14px; background: transparent; color: var(--quiet); white-space: nowrap; }
+.ways button svg { width: 15px; height: 15px; }
+.ways button:hover:not(:disabled) { color: var(--words); background: var(--hover); }
+.ways button[aria-pressed="true"] { color: var(--words); font-weight: 600; }
+.ways button[aria-pressed="true"] svg { color: var(--blue); }
+.box { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--edge); background: var(--field); border-radius: 22px; padding: 14px 22px 14px 24px; margin: 0 -1px -1px; }
+.box:focus-within { border-color: rgba(14, 120, 255, .5); }
+.askrow { display: flex; align-items: flex-start; gap: 6px; color: var(--quiet); }
+.askrow svg { width: 18px; height: 18px; margin-top: 9px; }
+.boxrow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#text { resize: none; border: 0; background: transparent; color: var(--words); font-size: 15px; padding: 6px 2px; height: 36px; max-height: 160px; min-width: 0; width: 100%; }
+#text::placeholder { color: var(--quiet); opacity: .85; }
+#text:focus-visible { outline: none; }
+.pillbtn { display: inline-flex; align-items: center; gap: 8px; height: 38px; flex: none; padding: 0 16px; border-radius: 19px; font-size: 15px; font-weight: 500; box-shadow: 0 1px 4px rgba(10, 16, 32, .05); }
+.pillbtn svg { width: 17px; height: 17px; }
+#newtask { width: 38px; padding: 0; justify-content: center; }
+.pick { position: relative; flex: 0 1 auto; min-width: 0; max-width: 270px; }
+.pick select { appearance: none; width: 100%; height: 38px; padding: 0 36px 0 16px; border-radius: 19px; font-size: 14px; font-weight: 500; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 1px 4px rgba(10, 16, 32, .05); }
+.pick select:disabled { cursor: default; }
+.pick svg { position: absolute; right: 14px; top: 12px; width: 14px; height: 14px; pointer-events: none; }
+#send { font-weight: 600; }
+#talk[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.fine { text-align: center; color: var(--quiet); font-size: 13px; }
+.fine button { border: 0; background: transparent; padding: 0 2px; color: var(--words); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+
+/* One task, from history. */
+#taskview .body { overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+#taskview ol { margin: 0; padding-left: 20px; }
+#taskview li { padding: 3px 0; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 0; }
+
+/* The live screen. */
+#screenview { padding: 16px; gap: 10px; align-items: center; justify-content: center; }
+#shot { max-width: 100%; max-height: 100%; border-radius: 10px; border: 1px solid var(--line); display: none; }
+#screenview.seeing #shot { display: block; }
+
+/* Popups: settings and commands. Soft glass, like the system's own sheets. */
+.veil { position: fixed; inset: 0; background: var(--shade); display: none; align-items: center; justify-content: center; z-index: 9; backdrop-filter: blur(6px); }
+.veil.shown { display: flex; animation: fade var(--move) ease-out; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { background: var(--glass); backdrop-filter: blur(24px) saturate(1.4); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .35); overflow: hidden; }
+#prefsheet:focus { outline: none; }
+#prefs .sheet { background: var(--panel); width: min(780px, 94vw); height: min(560px, 90vh); display: grid; grid-template-columns: 200px minmax(0, 1fr); animation: rise var(--move) ease-out; }
+@keyframes rise { from { transform: translateY(8px) scale(.985); opacity: 0; } }
+#prefs nav { border-right: 1px solid var(--line); padding: 14px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--hover); }
+#prefs nav h2 { font-size: 15px; padding: 4px 10px 12px; }
+#prefs nav button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; text-align: left; padding: 7px 10px; border-radius: 8px; }
+#prefs nav button svg { width: 17px; height: 17px; color: var(--quiet); }
+#prefs nav button[aria-current="true"] { background: var(--soft); color: light-dark(rgb(14, 120, 255), rgb(110, 178, 255)); font-weight: 600; }
+#prefs nav button[aria-current="true"] svg { color: light-dark(rgb(14, 120, 255), rgb(110, 178, 255)); }
+#prefs .content { overflow-y: auto; padding: 20px 26px; position: relative; }
+#closeprefs { position: absolute; top: 12px; right: 12px; }
+.part { display: none; flex-direction: column; gap: 14px; }
+.part.shown { display: flex; }
+.part h2 { font-size: 18px; padding-right: 40px; }
+.card { background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 4px 16px; }
+.card p { padding: 10px 0; color: var(--quiet); }
+.card p + p { border-top: 1px solid var(--line); }
+.card p b { color: var(--words); font-weight: 600; }
+.skill { padding: 4px 16px 10px; }
+.skill .tools { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 0; }
+.skill textarea, #tastebox { width: 100%; min-height: 160px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.5; }
+#tastebox { min-height: 90px; }
+.skill label, .addskill label { display: block; font-size: 12px; color: var(--quiet); padding: 8px 0 4px; }
+.addskill input { width: 100%; }
+.tools.roomy { display: flex; padding: 10px 0; }
+.recipe { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.recipe span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.keepask { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.keepask button { padding: 3px 12px; font-size: 12px; }
+#palette { align-items: flex-start; padding-top: 12vh; }
+
+/* The first setup: one sheet, six steps. */
+#setup .sheet { width: min(900px, 96vw); height: min(720px, 96vh); display: flex; flex-direction: column; animation: rise var(--move) ease-out; }
+#setupsheet:focus { outline: none; }
+.band { position: relative; height: 170px; flex: none; background: linear-gradient(165deg, rgb(14, 120, 255), rgb(84, 162, 255) 55%, rgb(178, 216, 255)); overflow: hidden; }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; fill: #fff; }
+.scene .prop { display: none; }
+.scene .prop.shown { display: inline; }
+.band img { position: absolute; top: 50%; left: 50%; width: 124px; height: 124px; transform: translate(-130%, -50%); filter: drop-shadow(0 10px 18px rgba(0, 40, 110, .3)); }
+.marks { display: flex; gap: 6px; justify-content: center; padding: 16px 0 0; }
+.marks span { width: 30px; height: 4px; border-radius: 2px; background: var(--line); }
+.marks span.done { background: var(--blue); opacity: .45; }
+.marks span.now { background: var(--blue); }
+.steptext { padding: 14px 32px 0; display: flex; flex-direction: column; gap: 4px; }
+.steptext .count { font-size: 12px; color: var(--quiet); font-weight: 600; }
+.steptext h2 { font-size: 24px; }
+.steptext p { color: var(--quiet); }
+#setupbody { flex: 1; overflow-y: auto; padding: 16px 32px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#setupbody > div { display: flex; flex-direction: column; gap: 12px; }
+#setupfoot { display: flex; gap: 8px; align-items: center; padding: 12px 32px; border-top: 1px solid var(--line); }
+#setupnote { color: var(--red); font-size: 13px; }
+.picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.choice { text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--card); display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: border-color var(--move), box-shadow var(--move); }
+.choice:hover { border-color: var(--quiet); }
+.choice[aria-checked="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.choice[aria-disabled="true"] { cursor: default; background: var(--back); }
+.choice[aria-disabled="true"]:hover { border-color: var(--line); }
+.choice b { font-size: 15px; }
+.choice .data { font-size: 12px; color: var(--quiet); }
+.switch > .row { flex: none; white-space: nowrap; }
+.state { white-space: nowrap; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.state.ok { color: var(--green); }
+.state.no { color: var(--amber); }
+.state.off { color: var(--quiet); }
+.keyrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--quiet); }
+.keyrow input { flex: 1; min-width: 140px; font-size: 12px; padding: 5px 8px; }
+.keyrow button { font-size: 12px; padding: 4px 10px; }
+.hearbox .keyrow, #depown .keyrow, #brainlist .keyrow, #brainlinks .keyrow { margin: 0 0 12px; }
+.picker { padding: 0 0 12px; }
+.picker input { width: 100%; }
+.models { max-height: 220px; overflow-y: auto; margin-top: 6px; }
+.models button { padding: 3px 12px; font-size: 12px; }
+#depnote { position: sticky; top: 0; z-index: 1; margin: 0 40px 10px 0; background: var(--card); color: var(--red); border: 1px solid var(--red); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+#depnote:empty { display: none; }
+.addmodel .keyrow { margin: 0 0 12px; }
+.hearbox .keyrow + .switch, .hearbox .keyrow + p + .switch { border-top: 1px solid var(--line); }
+.facts2 { display: grid; grid-template-columns: 90px 1fr; gap: 8px 14px; padding: 12px 0; }
+.facts2 dt { color: var(--quiet); font-weight: 600; }
+.facts2 dd { margin: 0; }
+.trysaid { white-space: pre-wrap; padding: 12px 0; }
+.talkkey { display: flex; gap: 6px; }
+.talkkey input { width: 140px; }
+#palette .sheet { width: min(620px, 92%); background: var(--card); animation: rise var(--move) ease-out; }
+.palettetop { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--quiet); }
+#paletteinput { flex: 1; min-width: 0; border: 0; border-radius: 0; padding: 16px 0; font-size: 15px; background: transparent; color: var(--words); }
+#paletteinput:focus-visible { outline: none; }
+#commands { max-height: 52vh; overflow-y: auto; padding: 6px 8px 8px; scrollbar-width: thin; }
+#commands .kind { padding: 10px 12px 4px; font-size: 12px; font-weight: 600; color: var(--quiet); }
+#commands button { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: transparent; text-align: left; padding: 9px 12px; }
+#commands button:hover { background: var(--hover); }
+#commands button.on { background: var(--soft); }
+#commands .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#commands .sub { flex: none; font-size: 12px; color: var(--quiet); }
+.palettefoot { display: flex; gap: 18px; padding: 9px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--quiet); }
+kbd { font: 11px "Segoe UI", sans-serif; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--quiet); }
+
+/* The quick panel: only the main card, made small. */
+.quickonly { display: none; }
+body.quick #app { grid-template-columns: minmax(0, 1fr); }
+body.quick #rail, body.quick #list, body.quick .full { display: none !important; }
+body.quick #main { padding: 0; }
+body.quick #status { height: 54px; padding: 0 12px; }
+body.quick #status .name { font-size: 15px; }
+body.quick #status .pill { height: 32px; min-width: 0; font-size: 13px; }
+body.quick #panel { border-radius: 0; }
+body.quick #compose { padding: 0 10px 10px; gap: 6px; }
+body.quick .box { padding: 8px 12px 10px; gap: 4px; }
+body.quick .pillbtn { height: 34px; font-size: 13px; padding: 0 13px; }
+body.quick .quickonly { display: flex; }
+body.quick #chat, body.quick #home { display: none !important; }
+/* Five ways do not fit beside the message in 400 pixels: their own row. */
+body.quick .ways { padding: 4px; flex-wrap: wrap; }
+body.quick .ways button { flex: 1 1 auto; justify-content: center; padding: 4px; font-size: 12px; }
+body.quick .ways button svg { display: none; }
+#now { padding: 8px 14px; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); font-size: 13px; }
+#timer { font-variant-numeric: tabular-nums; color: var(--quiet); }
+#steps { flex: 1; overflow-y: auto; padding: 10px 14px; flex-direction: column; gap: 4px; min-height: 0; }
+#steps .step { font-size: 13px; }
+#steps:empty::before { content: "Steps appear here as I do them."; color: var(--quiet); font-size: 13px; }
+#steps .step.bad { color: var(--red); }
+/* A longer job, beside the chat. */
+#jobbar { background: var(--card); margin: 12px 14px 0; padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+#jobbar[hidden] { display: none; }
+#jobbar.done { border-left-color: var(--green); }
+#jobbar.cut { border-left-color: var(--amber); }
+#jobbar.bad { border-left-color: var(--red); }
+#jobbar .grow { min-width: 0; display: flex; flex-direction: column; }
+#jobbar .grow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#jobtimer { font-variant-numeric: tabular-nums; }
+#jobitem[hidden] { display: none; }
+#jobitem .jobicon { width: 32px; height: 32px; grid-row: 1 / 3; border-radius: 50%; background: var(--soft); color: var(--blue); display: grid; place-items: center; }
+#jobitem .jobicon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Less room: first the smaller things go, then the list. */
+@container main (max-width: 760px) {
+  .cards { gap: 12px; }
+  .quicklinks { gap: 12px; }
+  .quicklinks button { padding: 0 6px; gap: 7px; }
+  .box { padding: 10px 16px 12px 18px; }
+  #everything { width: 190px; }
+}
+@container main (max-width: 620px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .tile { min-height: 0; }
+  .quicklinks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ways button { padding: 5px 7px; font-size: 13px; gap: 5px; }
+  #everything { width: auto; }
+  #everything span { display: none; }
+}
+@media (max-height: 820px) {
+  body:not(.quick) #status { height: 62px; }
+  .homein { gap: 16px; }
+  .hello { padding-bottom: 4px; }
+  .hello img { width: 68px; height: 68px; margin-bottom: 4px; }
+  .hello h2 { font-size: 28px; }
+  .hello p { font-size: 15px; }
+  #home { padding: 12px 20px; }
+}
+@media (max-height: 700px) { .hello img { display: none; } }
+@media (max-width: 1240px) { body:not(.quick) #app { grid-template-columns: 68px 236px minmax(0, 1fr); } #doing { display: none; } }
+@media (max-width: 820px) { body:not(.quick) #app { grid-template-columns: 64px minmax(0, 1fr); } #list { display: none; } }
+</style>
+</head>
+<body class="">
+<div id="app">
+  <aside id="rail" aria-label="Places">
+    <button type="button" class="icon" data-place="agents" title="Agents" aria-label="Agents">
+      <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="4.5"/><path d="M12 7V4M9.2 11.8v2M14.8 11.8v2M1.8 12v2.5M22.2 12v2.5"/></svg>
+    </button>
+    <button type="button" class="icon" data-place="chats" aria-current="page" title="Chat" aria-label="Chat">
+      <svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h-.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 10v.1M12 10v.1M15.5 10v.1"/></svg>
+    </button>
+    <button type="button" class="icon" data-place="past" title="History" aria-label="History">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      <span class="badge" id="pastcount"></span>
+    </button>
+    <button type="button" class="icon" data-place="saved" title="Saved steps" aria-label="Saved steps">
+      <svg viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10.5 21 19 10.5h-6z"/></svg>
+      <span class="badge" id="savedcount"></span>
+    </button>
+    <button type="button" class="icon" data-place="screen" title="Screen" aria-label="Screen">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>
+    </button>
+    <button type="button" class="icon" id="openskills" title="Skills" aria-label="Skills">
+      <svg viewBox="0 0 24 24"><path d="M9.5 6.5a2.5 2.5 0 0 1 5 0H18a1.5 1.5 0 0 1 1.5 1.5v2.5a2.5 2.5 0 0 0 0 5v3A1.5 1.5 0 0 1 18 20h-3.5a2.5 2.5 0 0 0-5 0H6a1.5 1.5 0 0 1-1.5-1.5v-3a2.5 2.5 0 0 0 0-5V8A1.5 1.5 0 0 1 6 6.5z"/></svg>
+    </button>
+    <button type="button" class="icon" id="openchrome" title="Background in Chrome" aria-label="Background in Chrome">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9h17M10 12.5l-2 2 2 2M14 12.5l2 2-2 2"/></svg>
+    </button>
+    <span class="gap"></span>
+    <button type="button" class="icon" id="help" title="How it works" aria-label="How it works">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7v.4"/><path d="M12 16.8v.2"/></svg>
+    </button>
+    <button type="button" class="icon" id="opensettings" title="Settings (Ctrl+,)" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><circle cx="12" cy="12" r="3.2"/></svg>
+    </button>
+    <button type="button" id="me" title="Mikuda" aria-label="Mikuda's state"><img id="face" alt=""><span class="lamp" id="lamp"></span></button>
+  </aside>
+
+  <section id="list" aria-label="List">
+    <div class="listhead"><h2 id="listtitle">Chat</h2><button type="button" id="opensearch" class="icon plain" title="Search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button></div>
+    <label class="search" id="filter" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="search" type="search" placeholder="Filter this list" aria-label="Filter this list"></label>
+
+    <div class="pane" id="pane-agents">
+      <div class="folder">
+        <button type="button" class="cap" id="fold" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Agents<svg class="chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+        <button type="button" class="chat-item" id="mikudaagent" title="Talk with Mikuda">
+          <img id="agentface" alt="">
+          <span class="who"><b>Mikuda</b><span class="tag" id="agenttag"></span></span>
+          <span class="at" id="agenttime"></span>
+          <span class="last" id="agentlast">Ask me anything.</span>
+        </button>
+      </div>
+      <p class="blurb">More agents are coming.</p>
+    </div>
+
+    <div class="pane shown" id="pane-chats">
+      <button type="button" class="chat-item" id="mikudachat" title="Go to the chat">
+        <img id="chatface" alt="">
+        <span class="who"><b>This chat</b></span>
+        <span class="at" id="lasttime"></span>
+        <span class="last" id="lastline">Nothing said yet.</span>
+      </button>
+      <button type="button" class="chat-item" id="jobitem" hidden title="The job">
+        <span class="jobicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16v10.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 8V6.5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2V8"/></svg></span>
+        <span class="who"><b>Job</b><span class="tag" id="jobtag"></span></span>
+        <span class="at" id="jobtime"></span>
+        <span class="last" id="jobnow"></span>
+      </button>
+      <h3 class="cap"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>Saved</h3>
+      <div id="savedtop"></div>
+    </div>
+
+    <div class="pane" id="pane-past">
+      <div class="panehead"><p class="blurb grow">The last 200 tasks, kept only on this PC.</p><button type="button" id="clear" class="danger plain small">Clear</button></div>
+      <div class="list" id="pastlist"></div>
+    </div>
+
+    <div class="pane" id="pane-saved">
+      <p class="blurb">Steps that worked in an app, done again next time with no brain. Typed text is never kept.</p>
+      <div class="list" id="savedlist"></div>
+    </div>
+
+    <div class="pane" id="pane-screen">
+      <div class="card">
+        <div class="switch"><span>See the screen here<br><span class="quiet small">A picture every few seconds, only while this is on. Nothing is sent anywhere.</span></span><button id="see" type="button" role="switch" aria-checked="false" aria-label="See the screen here"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="main" aria-label="Mikuda">
+    <div id="status">
+      <img id="headface" alt="">
+      <span class="name">Mikuda</span>
+      <span id="state" aria-live="polite">Ready</span>
+      <span class="tag" id="privatetag" hidden>Private</span>
+      <span id="doing"></span><span class="grow"></span>
+      <button type="button" id="everything" class="full" aria-label="Search everything" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Search everything…</span><kbd id="searchkey">Ctrl K</kbd></button>
+      <button id="resume" class="pill" type="button" hidden>Resume</button>
+      <button id="stop" class="stop pill" type="button">Stop</button>
+    </div>
+    <div id="panel">
+      <div id="banner" role="status"></div>
+      <div id="jobbar" hidden aria-label="The job">
+        <span class="grow"><b id="jobtitle"></b><span class="quiet" id="jobline" aria-live="polite"></span></span>
+        <span id="jobtimer" class="quiet small"></span>
+        <button type="button" id="jobrecycle" class="small" hidden>Recycle what it suggests</button>
+        <button type="button" id="jobstop" class="stop small">Stop job</button>
+        <button type="button" id="jobhide" class="plain small" hidden>Hide</button>
+      </div>
+      <div id="now" class="quickonly"><span class="grow" id="nowwords">Nothing running.</span><span id="timer"></span></div>
+
+      <div class="view shown home" id="chatview">
+        <div id="home">
+          <div class="homein">
+            <div class="hello"><img id="helloface" alt=""><h2>Hi, there 👋</h2><p>Tell me what you need, and I'll handle the rest.</p></div>
+            <div class="cards">
+              <div class="tile hero"><div class="top"><img id="cardface" alt="">Mikuda<span class="chip" id="cardbrain"></span></div><p id="cardway"></p></div>
+              <div class="tile"><div id="hometasks"></div><div class="foot"><span id="hometitle">Tasks</span><button type="button" id="viewall">View All</button></div></div>
+              <div class="tile"><div class="promptrow"><button type="button" id="prompt" title="Put it in the message box"></button><button type="button" id="nextprompt" class="more" title="Another one" aria-label="Another suggestion"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div><div class="foot"><span>Suggested request</span></div></div>
+            </div>
+            <div class="quicklinks">
+              <button type="button" id="linkchrome"><span class="letter t4"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9h17"/></svg></span>Connect Chrome</button>
+              <button type="button" id="linkdemo" title="It only shows what it would do, and changes nothing"><span class="letter t0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.2 4.2 0 0 0 7 0M9 9.5v.1M15 9.5v.1"/></svg></span>Demo Task</button>
+              <button type="button" id="linkskills"><span class="letter t1"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>Browse Skills</button>
+              <button type="button" id="linkmemory"><span class="letter t3"><svg viewBox="0 0 24 24"><path d="M6.5 4h11A1.5 1.5 0 0 1 19 5.5V20l-7-4-7 4V5.5A1.5 1.5 0 0 1 6.5 4z"/></svg></span>Memory</button>
+            </div>
+          </div>
+        </div>
+        <div id="chat" aria-label="What happened" aria-live="polite"></div>
+        <div id="steps" class="quickonly" aria-label="Steps done"></div>
+        <div id="compose">
+          <div class="dock">
+            <div class="ways" role="group" aria-label="Way of working">
+              <button type="button" id="doit" aria-pressed="true" title="Uses your mouse and keyboard while you watch"><svg viewBox="0 0 24 24"><path d="M6 3.5l12.5 7-5.6 1.4-2.6 5.6z"/></svg><span>Do it</span></button>
+              <button type="button" id="showonly" aria-pressed="false" title="Points at each step and changes nothing"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.7"/></svg><span>Show only</span></button>
+              <button type="button" id="guide" aria-pressed="false" title="Points at each step and waits while you do it"><svg viewBox="0 0 24 24"><path d="M5.5 21V4h11.5l-2.4 4 2.4 4H5.5"/></svg><span>Guide</span></button>
+              <button type="button" id="background" aria-pressed="false" title="Works in its own Chrome window. Your mouse stays yours."><svg viewBox="0 0 24 24"><rect x="7.5" y="3.5" width="13" height="10" rx="2"/><path d="M16.5 17v1.5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2H7.5"/></svg><span>Background</span></button>
+              <button type="button" id="answeronly" aria-pressed="false" title="Answers in words and never uses the computer"><svg viewBox="0 0 24 24"><path d="M4.5 6A2.5 2.5 0 0 1 7 3.5h10A2.5 2.5 0 0 1 19.5 6v7a2.5 2.5 0 0 1-2.5 2.5h-6.5L6 19.5v-4H7A2.5 2.5 0 0 1 4.5 13z"/></svg><span>Answer only</span></button>
+            </div>
+            <div class="box">
+              <div class="askrow"><svg class="full" viewBox="0 0 24 24"><path d="M4 20 15 9M13.5 7.5l3 3 3-3-3-3zM6 4v4M4 6h4M19 14v4M17 16h4"/></svg><textarea id="text" rows="1" aria-label="Ask Mikuda" placeholder="Ask me anything…" maxlength="2000"></textarea></div>
+              <div class="boxrow">
+                <button type="button" id="newtask" class="pillbtn full" title="New task" aria-label="New task"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                <span class="pick full"><select id="brain" aria-label="Brain" title="The brain that answers"></select><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+                <span class="grow"></span>
+                <button id="talk" class="pillbtn" type="button" aria-pressed="false" title="Click, or hold, to talk" aria-label="Voice: click or hold to talk">
+                  <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Voice
+                </button>
+                <button id="send" class="pillbtn ink" type="button" title="Enter sends. Shift+Enter makes a new line.">
+                  <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send
+                </button>
+              </div>
+            </div>
+          </div>
+          <p class="fine full">Mikuda can make mistakes, so please check its work. Esc twice stops it. <button type="button" id="privacylink">Your Privacy</button></p>
+          <div class="row quickonly"><button type="button" id="openmain" class="plain small">Open Mikuda</button><span class="grow"></span><span class="quiet small">Esc hides this</span></div>
+        </div>
+      </div>
+
+      <div class="view" id="taskview" aria-label="One task">
+        <div class="body" id="taskbody"></div>
+      </div>
+
+      <div class="view" id="screenview" aria-label="The screen">
+        <img id="shot" alt="The screen now">
+        <span class="quiet small" id="screenwhy">The screen is not shown. Turn it on in the list.</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="prefs" class="veil" role="dialog" aria-label="Settings" aria-modal="true">
+  <div class="sheet" id="prefsheet" tabindex="-1">
+    <nav aria-label="Settings sections">
+      <h2>Settings</h2>
+      <button type="button" data-part="general" aria-current="true"><svg viewBox="0 0 24 24"><path d="M10.08 4.85L10.50 2.52L13.50 2.52L13.92 4.85L15.70 5.59L17.64 4.23L19.77 6.36L18.41 8.30L19.15 10.08L21.48 10.50L21.48 13.50L19.15 13.92L18.41 15.70L19.77 17.64L17.64 19.77L15.70 18.41L13.92 19.15L13.50 21.48L10.50 21.48L10.08 19.15L8.30 18.41L6.36 19.77L4.23 17.64L5.59 15.70L4.85 13.92L2.52 13.50L2.52 10.50L4.85 10.08L5.59 8.30L4.23 6.36L6.36 4.23L8.30 5.59Z"/><circle cx="12" cy="12" r="3.2"/></svg>General</button>
+      <button type="button" data-part="voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Voice</button>
+      <button type="button" data-part="brains"><svg viewBox="0 0 24 24"><path d="M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z"/><path d="M8.5 12h7M12 8.5v7"/></svg>Brain</button>
+      <button type="button" data-part="dependencies"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 16v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Dependencies</button>
+      <button type="button" data-part="skills"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4L12 15.8l-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg>Skills</button>
+      <button type="button" data-part="background"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8v.1M9 6.8v.1"/></svg>Background</button>
+      <button type="button" data-part="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>Privacy</button>
+      <button type="button" data-part="how"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/></svg>How it works</button>
+    </nav>
+    <div class="content">
+      <button type="button" id="closeprefs" class="icon plain" aria-label="Close settings" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <p id="depnote" role="alert"></p>
+
+      <section class="part shown" id="part-general">
+        <h2>General</h2>
+        <div class="card">
+          <div class="switch"><span>Look</span>
+            <div class="seg" role="group" aria-label="Look">
+              <button type="button" data-theme-pick="system" aria-pressed="false">System</button>
+              <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+              <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="switch"><span>Style<br><span class="quiet small">Floating: the cloud, which you can drag. Notch: a bar fixed at the top of the screen.</span></span>
+            <div class="seg" role="group" aria-label="Style">
+              <button type="button" data-style-pick="floating" aria-pressed="false">Floating</button>
+              <button type="button" data-style-pick="notch" aria-pressed="false">Notch</button>
+            </div>
+          </div>
+          <div class="switch"><span>Notch screen<br><span class="quiet small">With more than one screen: the main one, or the one your mouse is on.</span></span>
+            <div class="seg" role="group" aria-label="Notch screen">
+              <button type="button" data-screen-pick="main" aria-pressed="false">Main</button>
+              <button type="button" data-screen-pick="mouse" aria-pressed="false">Mouse</button>
+            </div>
+          </div>
+          <div class="switch"><span>Start with Windows<br><span class="quiet small" id="startupwhy">Mikuda opens when you sign in.</span></span><button type="button" id="startup" role="switch" aria-checked="false" aria-label="Start with Windows" disabled></button></div>
+          <div class="switch"><span>First setup<br><span class="quiet small">The six short steps from the first start.</span></span><button type="button" id="setupagain">Run it again</button></div>
+        </div>
+        <div class="card"><div class="switch"><span>Quit Mikuda<br><span class="quiet small">Closes everything. The tray icon goes too.</span></span><button type="button" id="quit" class="danger">Quit</button></div></div>
+      </section>
+
+      <section class="part" id="part-voice">
+        <h2>Voice</h2>
+        <div class="filesbox" id="setfiles"></div>
+        <div class="card">
+          <div class="switch"><span>Wake word<br><span class="quiet small">Say "Mikuda" to start talking.</span></span><button id="wake" type="button" role="switch" aria-checked="false" aria-label="Wake word"></button></div>
+          <div class="switch"><span>Speak answers<br><span class="quiet small" id="speakwhy">Replies are read out loud.</span></span><button id="speak" type="button" role="switch" aria-checked="false" aria-label="Speak answers"></button></div>
+        </div>
+        <div class="card" id="setvoice"></div>
+        <h3>Text to speech</h3>
+        <div class="card" id="setsay"></div>
+        <h3>Speech to text</h3>
+        <div class="card hearbox" id="setears"></div>
+        <div id="setearsadd"></div>
+        <p class="small quiet">Bangla replies are spoken with Sarvam's voice once your Sarvam key is saved: the words of the reply go to Sarvam. Without the key, Bangla replies are only shown. Never in private mode.</p>
+        <h3>Voice ID</h3>
+        <div class="card" id="setid"></div>
+        <p id="voicewhy" class="small quiet"></p>
+        <p class="small quiet">Tap the talk key or the microphone button and speak; it stops listening when you are quiet. Or hold it while you speak. With a model on this PC, your words are turned into text here.</p>
+      </section>
+
+      <section class="part" id="part-brains">
+        <h2>Brain</h2>
+        <p class="small quiet">The brain understands what you ask. Choose any of these, and change it whenever you like. <b id="brainabout"></b></p>
+        <h3>Choose your brain</h3>
+        <div class="card" id="brainlist"></div>
+        <h3>Connect any other AI</h3>
+        <div class="card" id="brainlinks"></div>
+        <div class="row"><button type="button" id="brainagain">Check again</button><span class="quiet small">Installed or signed in to something? Check again.</span></div>
+      </section>
+
+      <section class="part" id="part-dependencies">
+        <h2>Dependencies</h2>
+        <p class="small quiet">Mikuda stays small. Get only what you need, with one click. Nothing downloads by itself, and every file is checked.</p>
+        <h3>Local AI: free, on this computer</h3>
+        <div class="card" id="depengine"></div>
+        <div class="card" id="depmodels"></div>
+        <div class="card" id="depown"></div>
+        <h3>Voice</h3>
+        <div class="filesbox" id="depfiles"></div>
+        <div class="card hearbox" id="depears"></div>
+        <h3>Video summary</h3>
+        <div class="card" id="depvideo"></div>
+        <h3>Cloud AI: no download</h3>
+        <div class="card"><div class="switch"><span>Claude Code, Codex, Gemini, OpenRouter, Command Code and more<br><span class="quiet small">Choose and connect them in Brain. They need no download here.</span></span><button type="button" id="depbrain">Open Brain</button></div></div>
+      </section>
+
+      <section class="part" id="part-skills">
+        <h2>Skills</h2>
+        <div class="card">
+          <p>A skill is what Mikuda knows about one app: a guide with its keys and usual ways, your taste, and steps that worked there. With it, Mikuda plans the whole task at once, and steps it did before need no brain.</p>
+          <p><b>Knowledge, never orders.</b> A skill never skips a question: sending, deleting and paying still wait for your click.</p>
+        </div>
+        <div class="card" id="skillwait" hidden></div>
+        <h3>Apps</h3>
+        <div id="skilllist"></div>
+        <h3>Your design taste</h3>
+        <div class="card skill">
+          <label for="tastebox">Fonts, colours, spacing and style. Used in every design app, unless you ask for something else. Never a password or private number.</label>
+          <textarea id="tastebox" spellcheck="false" placeholder="Fonts: Poppins, Inter&#10;Colours: #FF5A36, #1B1B2F, white&#10;Spacing: 8 px grid, lots of white space"></textarea>
+          <div class="tools"><button type="button" id="tastesave" class="main">Save</button></div>
+        </div>
+        <h3>Add an app</h3>
+        <div class="card addskill">
+          <label for="newskillname">The app's name</label>
+          <input id="newskillname" placeholder="Blender" maxlength="40">
+          <label for="newskillapps">Its program, as in Task Manager &gt; Details, without .exe</label>
+          <input id="newskillapps" placeholder="blender" maxlength="120">
+          <div class="tools roomy"><button type="button" id="newskill">Add</button></div>
+        </div>
+        <h3>Saved steps in other apps</h3>
+        <div class="card" id="skillothers"></div>
+      </section>
+
+      <section class="part" id="part-background">
+        <h2>Background</h2>
+        <div class="card">
+          <p>Mikuda works on web pages in its own Chrome window, with a small add-on, while your mouse and keyboard stay free. There is no new sign-in: the window is in your own Chrome.</p>
+          <p><b id="addonstate">The add-on is not connected.</b></p>
+        </div>
+        <h3>Add it to Chrome, once</h3>
+        <div class="card">
+          <div class="switch"><span>1. Show the add-on's folder<br><span class="quiet small" id="addonfolder">Mikuda puts it in its own folder on this PC.</span></span><button type="button" id="addonshow">Show the folder</button></div>
+          <p>2. In Chrome, type <b>chrome://extensions</b> in the address bar and press Enter.</p>
+          <p>3. Turn on <b>Developer mode</b>, at the top right.</p>
+          <p>4. Press <b>Load unpacked</b> and choose the folder <b>Mikuda for Chrome</b>.</p>
+          <p>5. Wait up to half a minute. The line above then says it is connected.</p>
+        </div>
+        <div class="card">
+          <p><b>Why Chrome warns you.</b> Chrome says the add-on can read and change websites. Mikuda uses that only in its own window, never in your other tabs. While it works, Chrome shows a bar that says so; Cancel on it stops Mikuda.</p>
+          <p><b>What is sent.</b> Pictures and text of the pages in that window go to the brain you chose, also where you are signed in.</p>
+          <p><b>Stopping and taking over.</b> Stop on the bar, Esc twice or "stop" end it. Bring that window to the front and it pauses, and the page is yours.</p>
+          <p><b>What it will not do.</b> Fill in passwords, codes or cards, use your clipboard, or download and upload files.</p>
+          <p><b>Removing it.</b> Press Remove on the add-on in chrome://extensions.</p>
+        </div>
+      </section>
+
+      <section class="part" id="part-privacy">
+        <h2>Privacy</h2>
+        <div class="card" id="setprivate"></div>
+        <h3>Watch mode</h3>
+        <div class="card" id="setwatch"></div>
+        <h3>Memory</h3>
+        <div class="card" id="setmemory"></div>
+        <div class="card">
+          <p><b>Memory.</b> In memory.md in Mikuda's folder on this PC, one fact per line. Edit it in any text editor. Say "remember that …" to add, "forget …" to take out.</p>
+          <p><b>Watch mode.</b> Off until you turn it on. Then the apps, files and web pages you work on, with their times, in watch.jsonl in Mikuda's folder on this PC, for 30 days. Never pictures, typing or what is in a page. Never sent anywhere. "Forget everything" clears it too.</p>
+          <p><b>History.</b> The last 200 tasks, in history.jsonl in Mikuda's folder on this PC. Clear it in History, or say "forget everything", which also clears the memory.</p>
+          <p><b>Task times.</b> One line per task in task-times.csv in the same folder, so speed is measured. It holds the words of each request. Delete the file to empty it.</p>
+          <p><b>Saved steps.</b> In saved-steps.json, kept only after you click Keep. Say "forget the saved steps" to delete them all.</p>
+          <p><b>Skills.</b> In the skills folder in Mikuda's folder, as plain text. With a cloud brain, the part of a skill a task needs is sent with it.</p>
+        </div>
+      </section>
+
+      <section class="part" id="part-how">
+        <h2>How it works</h2>
+        <div class="card">
+          <p><b>It acts only while you watch.</b> Touch the mouse or keyboard and it pauses.</p>
+          <p><b>Esc twice stops it,</b> at any moment, from anywhere.</p>
+          <p><b>It never takes a yes from this window.</b> For a risky step, look at Mikuda on the screen to confirm.</p>
+          <p><b>Show only</b> points at what it would do on the screen and does nothing. <b>Guide</b> points at each step and waits while you do it yourself; a click somewhere else pauses it. <b>Background</b> works on web pages in Mikuda's own Chrome window while your mouse and keyboard stay free. <b>Answer only</b> answers in words and never looks at the screen. All are beside the message box.</p>
+          <p><b>Ctrl+K</b> searches your tasks, saved steps and every command.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="setup" class="veil" role="dialog" aria-label="First setup" aria-modal="true">
+  <div class="sheet" id="setupsheet" tabindex="-1">
+    <div class="band">
+      <svg class="scene" viewBox="0 0 900 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <g opacity=".22"><ellipse cx="90" cy="150" rx="140" ry="44"/><ellipse cx="230" cy="166" rx="130" ry="36"/><ellipse cx="820" cy="22" rx="150" ry="40"/><ellipse cx="700" cy="168" rx="170" ry="30"/></g>
+        <g opacity=".35"><circle cx="160" cy="40" r="3"/><circle cx="760" cy="120" r="2.5"/><circle cx="610" cy="30" r="2"/><circle cx="300" cy="64" r="2"/></g>
+        <g class="prop" id="prop0" transform="translate(470 34)">
+          <rect x="0" y="16" width="86" height="60" rx="12" opacity=".95"/><rect x="100" y="0" width="86" height="60" rx="12" opacity=".7"/><rect x="200" y="22" width="86" height="60" rx="12" opacity=".5"/>
+          <rect x="12" y="30" width="44" height="7" rx="3.5" fill="rgb(14,120,255)"/><rect x="12" y="44" width="62" height="5" rx="2.5" fill="rgb(150,190,240)"/><rect x="12" y="55" width="50" height="5" rx="2.5" fill="rgb(150,190,240)"/>
+          <circle cx="70" cy="64" r="9" fill="rgb(30,170,104)"/><path d="M65 64l4 4 7-8" stroke="#fff" stroke-width="2.4" fill="none"/>
+        </g>
+        <g class="prop" id="prop1" transform="translate(470 30)">
+          <rect x="0" y="10" width="120" height="80" rx="10" opacity=".95"/><rect x="10" y="20" width="100" height="58" rx="5" fill="rgb(120,180,255)"/><rect x="50" y="90" width="20" height="14" fill="#fff" opacity=".9"/>
+          <path d="M138 50h70" stroke="#fff" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round" fill="none"/>
+          <path d="M222 70a22 22 0 0 1 4-43 30 30 0 0 1 56 6 20 20 0 0 1 2 37z" opacity=".95"/>
+          <rect x="240" y="44" width="26" height="22" rx="4" fill="rgb(14,120,255)"/><path d="M245 44v-6a8 8 0 0 1 16 0v6" stroke="rgb(14,120,255)" stroke-width="3.4" fill="none"/>
+        </g>
+        <g class="prop" id="prop2" transform="translate(500 22)">
+          <rect x="34" y="0" width="52" height="84" rx="26" opacity=".95"/><path d="M14 58a46 46 0 0 0 92 0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="56" y="104" width="8" height="22" rx="4"/>
+          <circle cx="170" cy="62" r="34" fill="rgb(30,170,104)"/><path d="M154 62l11 11 21-23" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <g class="prop" id="prop3" transform="translate(470 30)" fill="none" stroke="#fff" stroke-linecap="round">
+          <path d="M10 55h0" stroke-width="10"/><path d="M40 30v50M70 12v86M100 34v42M130 20v70M160 40v30M190 26v58M220 46v18M250 36v38" stroke-width="10" opacity=".9"/>
+        </g>
+        <g class="prop" id="prop4" transform="translate(480 26)">
+          <path d="M20 10l0 78 20-18 14 32 14-6-14-31 27-2z" stroke="rgb(14,120,255)" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="120" y="44" width="66" height="50" rx="10" opacity=".95"/><rect x="200" y="44" width="66" height="50" rx="10" opacity=".95"/>
+          <text x="153" y="76" text-anchor="middle" font-size="20" font-weight="700" fill="rgb(14,120,255)" font-family="Segoe UI, sans-serif">Esc</text><text x="233" y="76" text-anchor="middle" font-size="20" font-weight="700" fill="rgb(14,120,255)" font-family="Segoe UI, sans-serif">Esc</text>
+        </g>
+        <g class="prop" id="prop5" transform="translate(490 22)">
+          <path d="M60 0l10 34 34 10-34 10-10 34-10-34-34-10 34-10z" opacity=".95"/><path d="M150 40l6 20 20 6-20 6-6 20-6-20-20-6 20-6z" opacity=".75"/><path d="M228 12l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" opacity=".6"/>
+          <circle cx="220" cy="92" r="24" fill="rgb(30,170,104)"/><path d="M209 92l8 8 15-16" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </svg>
+      <img id="setupface" alt="">
+    </div>
+    <div class="marks" id="marks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="steptext">
+      <span class="count" id="stepcount"></span>
+      <h2 id="steptitle"></h2>
+      <p id="stepline"></p>
+    </div>
+    <div id="setupbody"></div>
+    <div id="setupfoot">
+      <button type="button" id="setupback">Back</button>
+      <span class="grow" id="setupnote" role="status"></span>
+      <button type="button" id="setupskip" class="plain">Skip</button>
+      <button type="button" id="setupnext" class="main">Next</button>
+    </div>
+  </div>
+</div>
+
+<div id="palette" class="veil" role="dialog" aria-label="Search" aria-modal="true">
+  <div class="sheet">
+    <div class="palettetop"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="paletteinput" placeholder="Search tasks, saved steps and commands, or ask Mikuda" aria-label="Search everything" role="combobox" aria-expanded="true" aria-controls="commands" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+    <div id="commands" role="listbox" aria-label="Results"></div>
+    <div class="palettefoot"><span><kbd>↑</kbd> <kbd>↓</kbd> to choose</span><span><kbd>Enter</kbd> to open</span></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* --- Tauri v2 compatibility shim ---------------------------------------
+   Everything below this block is the original WebView2 page. The two WebView2
+   bridges are mapped onto Tauri here: chrome.webview.postMessage -> invoke,
+   and "message" events -> event.listen. No other page code is changed. */
+const base = "/";
+const quick = document.body.classList.contains("quick");
+if (!quick) { history.replaceState(null, "", base); }
+const $ = (id) => document.getElementById(id);
+
+const tauri = window.__TAURI__ || {};
+const invoke = tauri.core && tauri.core.invoke;
+const listen = tauri.event && tauri.event.listen;
+
+if (!window.chrome) { window.chrome = {}; }
+window.chrome.webview = {
+  postMessage(message) {
+    if (invoke) { invoke("window_word", { word: String(message) }).catch(() => {}); }
+  },
+  addEventListener(type, handler) {
+    if (type === "message" && listen) {
+      listen("host-message", (event) => { handler({ data: event.payload }); })
+        .catch(() => {});
+    }
+  },
+  removeEventListener() {},
+};
+const native = window.chrome.webview;
+const tellWindow = (word) => { native.postMessage(word); };
+
+/* The page speaks to its host with fetch(base + what). Keep that protocol,
+   but route it through Tauri commands instead of the local HTTP server. */
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, options) => {
+  const path = String(url);
+  if (path.startsWith(base)) {
+    const what = path.slice(base.length).replace(/\/$/, "");
+    const body = options && options.body ? String(options.body) : "";
+    if (options && options.method === "POST") {
+      await invoke("host_post", { what, body });
+      return new Response("", { status: 200 });
+    }
+    const value = await invoke("host_get", { what });
+    return new Response(JSON.stringify(value), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }
+  return realFetch(url, options);
+};
+let after = 0, mood = "", seeing = false, shots = 0, closed = false;
+let tasks = [], saved = [], pastCount = -1, savedCount = -1, place = "chats", shownTask = -1;
+let running = null, state = "", lastWho = "", lastAt = 0;
+let lastTheme = null, opened = null;
+let jobSeen = "", jobHidden = "";
+const STATES = {
+  ready: "Ready", listening: "Listening", running: "Working", asking: "Waiting for your yes",
+  paused: "Paused", typing: "You are typing", stopped: "Stopped",
+};
+const LAMPS = { running: "busy", listening: "busy", asking: "wait", paused: "wait", typing: "wait" };
+
+async function post(what, body) {
+  try {
+    const answer = await fetch(base + what, { method: "POST", body: body || "", cache: "no-store" });
+    if (!answer.ok) { note(await answer.text()); return false; }
+    return true;
+  } catch (_) { note("Mikuda does not answer."); return false; }
+}
+
+async function get(what) {
+  try {
+    const answer = await fetch(base + what, { cache: "no-store" });
+    return answer.ok ? await answer.json() : null;
+  } catch (_) { return null; }
+}
+
+function seconds(ms) {
+  const s = ms / 1000;
+  return s < 60 ? s.toFixed(1) + " s" : Math.floor(s / 60) + " min " + Math.round(s % 60) + " s";
+}
+
+function clock(date) { return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+
+function when(at) {
+  const date = new Date(at * 1000), now = new Date();
+  return date.toDateString() === now.toDateString() ? clock(date) : date.toLocaleDateString() + " " + clock(date);
+}
+
+/* Home shows until there is something to read, and again for a new task. */
+function home(on) { $("chatview").classList.toggle("home", on && !quick); }
+/* Words for the message box. The user sends them. */
+function write(words) {
+  closeTask();
+  go("chats");
+  $("text").value = words;
+  grow();
+  $("text").focus();
+}
+async function ask(words) {
+  if (await post("ask", words)) { closeTask(); go("chats"); home(false); }
+}
+const PAPER = "M6.5 3.5h7L18 8v11a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5zM13 3.5V8h5M8.5 12.5h6M8.5 16h6";
+const DOTS = "M5 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM19 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z";
+function icon(path, name) {
+  const space = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(space, "svg"), line = document.createElementNS(space, "path");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  if (name) { svg.setAttribute("class", name); }
+  line.setAttribute("d", path);
+  svg.append(line);
+  return svg;
+}
+const FIRST = ["what time is it", "set a timer for 5 minutes", "open Notepad"];
+const PROMPTS = [
+  "Open Notepad and write a short shopping list.",
+  "Find the biggest files in my Downloads folder.",
+  "Explain what is on my screen in simple words.",
+  "Remind me in 20 minutes to take a break.",
+  "Show me how to turn on dark mode in Windows.",
+  "Search the web for a good pasta recipe.",
+];
+let prompted = 0;
+function showPrompt() { $("prompt").textContent = PROMPTS[prompted % PROMPTS.length]; }
+$("prompt").addEventListener("click", () => write($("prompt").textContent));
+$("nextprompt").addEventListener("click", () => { prompted += 1; showPrompt(); });
+showPrompt();
+$("viewall").addEventListener("click", () => go("past"));
+for (const [id, name] of [["linkchrome", "background"], ["openchrome", "background"], ["linkskills", "skills"], ["openskills", "skills"], ["linkmemory", "privacy"], ["privacylink", "privacy"]]) {
+  $(id).addEventListener("click", () => openSettings(name));
+}
+$("linkdemo").addEventListener("click", async () => { if (await post("first-try")) { home(false); } });
+
+/* The last tasks on the home page, and the saved steps beside the chat. */
+const folded = new Set();
+function dayOf(at) {
+  const day = new Date(at * 1000).toDateString(), yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  return day === new Date().toDateString() ? "Today" : day === yesterday.toDateString() ? "Yesterday" : "Earlier";
+}
+function showFew() {
+  const few = $("hometasks");
+  few.replaceChildren();
+  $("hometitle").textContent = tasks.length ? "Tasks" : "Try these";
+  $("viewall").hidden = !tasks.length;
+  const rows = tasks.length ? tasks.slice(0, 3).map((task, index) => [task.request, () => openTask(index)])
+    : FIRST.map((words) => [words, () => write(words)]);
+  for (const [words, then] of rows) {
+    const button = el("button");
+    button.type = "button";
+    button.title = words;
+    button.append(icon(PAPER), el("span", null, words));
+    button.addEventListener("click", then);
+    few.append(button);
+  }
+}
+function showSavedTop() {
+  const box = $("savedtop");
+  box.replaceChildren();
+  saved.slice(0, 3).forEach((one, index) => {
+    const row = el("div", "savedrow"), use = el("button", "use"), more = el("button", "more");
+    use.type = more.type = "button";
+    use.title = one.request + " (" + one.app + ")";
+    use.append(el("span", "letter t" + index, (one.app || one.request).charAt(0).toUpperCase()), el("span", null, one.request));
+    use.addEventListener("click", () => write(one.request));
+    more.title = "All saved steps";
+    more.setAttribute("aria-label", more.title);
+    more.append(icon(DOTS));
+    more.addEventListener("click", () => go("saved"));
+    row.append(use, more);
+    box.append(row);
+  });
+  if (!saved.length) { box.append(el("p", "blurb", "Steps you keep show here.")); }
+}
+
+/* The chat. A time line comes first, and again after a quiet while. */
+function scrolled(make) {
+  const chat = $("chat");
+  const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
+  make(chat);
+  if (near) { chat.scrollTop = chat.scrollHeight; }
+}
+
+function stamp(chat) {
+  const now = Date.now();
+  if (now - lastAt > 10 * 60 * 1000) {
+    const day = document.createElement("div");
+    day.className = "day";
+    day.textContent = "Today " + clock(new Date(now));
+    chat.append(day);
+    lastWho = "";
+  }
+  lastAt = now;
+}
+
+function note(text) {
+  if (!text) { return; }
+  home(false);
+  scrolled((chat) => {
+    const line = document.createElement("div");
+    line.className = "note";
+    line.textContent = text;
+    chat.append(line);
+    lastWho = "note";
+  });
+}
+
+function add(line, chat) {
+  if (trying && line.number > tryFrom && line.who === "mikuda" && $("trysaid")) { $("trysaid").textContent = line.text; }
+  stamp(chat);
+  const bubble = document.createElement("div");
+  bubble.className = line.who === "note" || line.who === "keep" ? "note" : "bubble";
+  bubble.textContent = line.text;
+  if (line.took != null) {
+    const took = document.createElement("span");
+    took.className = "took";
+    took.textContent = seconds(line.took);
+    bubble.append(took);
+  }
+  if (line.who === "keep") {
+    // Steps that worked wait for a click on Keep. Only the last offer counts.
+    for (const old of document.querySelectorAll(".keepask")) { old.replaceWith(el("div", "quiet small", "Not kept.")); }
+    const ask = el("div", "keepask");
+    const answer = (what, said) => async () => {
+      const done = await post(what);
+      ask.replaceWith(el("div", "quiet small", done ? said : "Not kept."));
+      if (done) { loadSaved(); }
+    };
+    const keep = el("button", "main", "Keep");
+    keep.type = "button";
+    keep.addEventListener("click", answer("routine-keep", "Kept. See Settings > Skills."));
+    const no = el("button", null, "No");
+    no.type = "button";
+    no.addEventListener("click", answer("routine-drop", "Not kept."));
+    ask.append(keep, no);
+    bubble.append(ask);
+    chat.append(bubble);
+    lastWho = "note";
+    return;
+  }
+  if (line.who === "note") {
+    chat.append(bubble);
+  } else if (line.who === "you") {
+    const msg = document.createElement("div");
+    msg.className = "msg you";
+    msg.append(bubble);
+    chat.append(msg);
+  } else {
+    const msg = document.createElement("div");
+    msg.className = "msg from";
+    const col = document.createElement("div");
+    col.className = "col";
+    if (lastWho !== "mikuda") {
+      const av = document.createElement("img");
+      av.className = "av";
+      av.alt = "";
+      av.src = base + "face/idle";
+      const by = document.createElement("span");
+      by.className = "by";
+      by.textContent = "Mikuda";
+      col.append(by, bubble);
+      msg.append(av, col);
+    } else {
+      const pad = document.createElement("span");
+      pad.className = "pad";
+      col.append(bubble);
+      msg.append(pad, col);
+    }
+    chat.append(msg);
+  }
+  lastWho = line.who;
+  if (line.who !== "note") {
+    $("lastline").textContent = (line.who === "you" ? "You: " : "") + line.text;
+    $("lasttime").textContent = clock(new Date());
+    $("agentlast").textContent = $("lastline").textContent;
+    $("agenttime").textContent = $("lasttime").textContent;
+  }
+  if (line.who === "you") { $("steps").replaceChildren(); }
+  // Only steps really done go in the quick panel.
+  if (line.who === "note" && /^[✓✗]/.test(line.text)) {
+    const step = document.createElement("div");
+    step.className = "step" + (line.text.startsWith("✗") ? " bad" : "");
+    step.textContent = line.text;
+    $("steps").append(step);
+    $("steps").scrollTop = $("steps").scrollHeight;
+  }
+}
+
+/* Light or dark. */
+function dark() {
+  const theme = document.documentElement.dataset.theme;
+  return theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+}
+function themed() {
+  const theme = document.documentElement.dataset.theme;
+  for (const button of document.querySelectorAll("[data-theme-pick]")) {
+    button.setAttribute("aria-pressed", button.dataset.themePick === theme ? "true" : "false");
+  }
+  tellWindow(dark() ? "theme dark" : "theme light");
+}
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themed();
+  post("theme", theme);
+}
+function nextTheme() {
+  const order = ["system", "light", "dark"];
+  setTheme(order[(order.indexOf(document.documentElement.dataset.theme) + 1) % 3]);
+}
+for (const button of document.querySelectorAll("[data-theme-pick]")) {
+  button.addEventListener("click", () => setTheme(button.dataset.themePick));
+}
+for (const button of document.querySelectorAll("[data-style-pick]")) {
+  button.addEventListener("click", () => {
+    for (const other of document.querySelectorAll("[data-style-pick]")) {
+      other.setAttribute("aria-pressed", other === button ? "true" : "false");
+    }
+    post("style", button.dataset.stylePick);
+  });
+}
+for (const button of document.querySelectorAll("[data-screen-pick]")) {
+  button.addEventListener("click", () => {
+    for (const other of document.querySelectorAll("[data-screen-pick]")) {
+      other.setAttribute("aria-pressed", other === button ? "true" : "false");
+    }
+    post("notch-screen", button.dataset.screenPick);
+  });
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themed);
+
+/* Places: the bar on the left picks the list, the list picks what is in the main card. */
+function view(name) {
+  for (const section of document.querySelectorAll(".view")) { section.classList.toggle("shown", section.id === name); }
+}
+const TITLES = { agents: "Agents", chats: "Chat", past: "History", saved: "Saved steps", screen: "Screen" };
+function go(name) {
+  place = name;
+  $("listtitle").textContent = TITLES[name];
+  $("filter").hidden = name !== "past" && name !== "saved";
+  for (const button of document.querySelectorAll("#rail [data-place]")) {
+    if (button.dataset.place === name) { button.setAttribute("aria-current", "page"); } else { button.removeAttribute("aria-current"); }
+  }
+  for (const pane of document.querySelectorAll(".pane")) { pane.classList.toggle("shown", pane.id === "pane-" + name); }
+  if (name === "screen") { view("screenview"); }
+  else if (name === "past" && shownTask >= 0) { view("taskview"); }
+  else { view("chatview"); }
+  if (name === "past") { loadTasks(); }
+  if (name === "saved") { loadSaved(); }
+}
+for (const button of document.querySelectorAll("#rail [data-place]")) {
+  button.addEventListener("click", () => go(button.dataset.place));
+}
+for (const id of ["mikudachat", "mikudaagent"]) {
+  $(id).addEventListener("click", () => { closeTask(); home(!$("chat").children.length); $("text").focus(); });
+}
+$("fold").addEventListener("click", () => {
+  const open = $("fold").getAttribute("aria-expanded") !== "true";
+  $("fold").setAttribute("aria-expanded", open ? "true" : "false");
+  $("mikudaagent").hidden = !open;
+});
+
+function dotClass(how) { return how === "finished" ? "dot" : (how === "error" || how === "refused") ? "dot bad" : "dot cut"; }
+
+function taskItem(task, index) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = "item";
+  if (index === shownTask) { item.setAttribute("aria-current", "true"); }
+  const what = document.createElement("span");
+  what.className = "what";
+  const dot = document.createElement("span");
+  dot.className = dotClass(task.how);
+  what.append(dot, task.request);
+  const at = document.createElement("span");
+  at.className = "when";
+  at.textContent = dayOf(task.at) === "Earlier" ? new Date(task.at * 1000).toLocaleDateString() : clock(new Date(task.at * 1000));
+  at.title = when(task.at);
+  const sub = document.createElement("span");
+  sub.className = "sub";
+  sub.textContent = (task.answer || task.how) + " · " + seconds(task.took_ms);
+  item.append(what, at, sub);
+  item.addEventListener("click", () => openTask(index));
+  return item;
+}
+
+function matches(text) {
+  const words = $("search").value.trim().toLowerCase();
+  return !words || text.toLowerCase().includes(words);
+}
+
+function empty(list, words) {
+  const div = document.createElement("div");
+  div.className = "empty";
+  div.textContent = words;
+  list.append(div);
+}
+
+function showTasks() {
+  showFew();
+  const list = $("pastlist");
+  list.replaceChildren();
+  const days = new Map();
+  tasks.forEach((task, index) => {
+    if (!matches(task.request + " " + task.answer + " " + task.brain)) { return; }
+    const day = dayOf(task.at);
+    if (!days.has(day)) { days.set(day, el("div", "dayitems")); }
+    days.get(day).append(taskItem(task, index));
+  });
+  for (const [day, items] of days) {
+    const head = el("button", "cap", day);
+    head.type = "button";
+    head.append(icon("m7 10 5 5 5-5", "chev"));
+    // While filtering, a folded day would hide what was found.
+    const fold = () => {
+      items.hidden = folded.has(day) && !$("search").value.trim();
+      head.setAttribute("aria-expanded", items.hidden ? "false" : "true");
+    };
+    head.addEventListener("click", () => { if (!folded.delete(day)) { folded.add(day); } fold(); });
+    fold();
+    list.append(head, items);
+  }
+  if (!list.children.length) { empty(list, "No tasks here yet."); }
+}
+
+async function loadTasks() {
+  const got = await get("history");
+  if (got) { tasks = got.tasks; showTasks(); }
+}
+
+function showSaved() {
+  showSavedTop();
+  const list = $("savedlist");
+  list.replaceChildren();
+  for (const routine of saved) {
+    if (!matches(routine.request + " " + routine.app)) { continue; }
+    const item = document.createElement("div");
+    item.className = "item";
+    const what = document.createElement("span");
+    what.className = "what";
+    what.textContent = routine.request;
+    const forget = document.createElement("button");
+    forget.type = "button";
+    forget.className = "danger plain";
+    forget.textContent = "Forget";
+    forget.addEventListener("click", async () => {
+      if (await post("routine-forget", JSON.stringify({ app: routine.app, request: routine.request }))) { loadSaved(); }
+    });
+    const sub = document.createElement("span");
+    sub.className = "sub";
+    sub.textContent = "In " + routine.app + " · " + routine.steps + " steps";
+    item.append(what, forget, sub);
+    list.append(item);
+  }
+  if (!list.children.length) { empty(list, "No saved steps yet."); }
+}
+
+async function loadSaved() {
+  const got = await get("routines");
+  if (got) { saved = got.routines; showSaved(); }
+}
+
+$("search").addEventListener("input", () => {
+  showTasks();
+  showSaved();
+});
+
+/* One task, in the main card. */
+function openTask(index) {
+  const task = tasks[index];
+  if (!task) { return; }
+  shownTask = index;
+  showTasks();
+  const body = $("taskbody");
+  body.replaceChildren();
+  const title = document.createElement("h2");
+  title.textContent = task.request;
+  const answered = document.createElement("h3");
+  answered.textContent = "Answer";
+  const answer = document.createElement("p");
+  answer.textContent = task.answer || "(none)";
+  const facts = document.createElement("dl");
+  facts.className = "facts";
+  for (const [name, value] of [["When", when(task.at)], ["Brain", task.brain], ["Ended", task.how], ["Took", seconds(task.took_ms)]]) {
+    const dt = document.createElement("dt");
+    dt.textContent = name;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    facts.append(dt, dd);
+  }
+  const stepsTitle = document.createElement("h3");
+  stepsTitle.textContent = "Steps done";
+  const steps = document.createElement("ol");
+  for (const step of task.steps) {
+    const li = document.createElement("li");
+    li.textContent = step;
+    steps.append(li);
+  }
+  const none = document.createElement("p");
+  none.className = "quiet";
+  none.textContent = "Nothing was done on the screen.";
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "main";
+  again.textContent = "Ask again";
+  again.addEventListener("click", () => write(task.request));
+  const back = document.createElement("button");
+  back.type = "button";
+  back.textContent = "Back to the chat";
+  back.addEventListener("click", () => { closeTask(); go("chats"); });
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(again, back);
+  // Undo: only what was done to files can be taken back.
+  const undoing = document.createElement("p");
+  undoing.className = "quiet";
+  if (task.canUndo) {
+    const undo = document.createElement("button");
+    undo.type = "button";
+    undo.textContent = "Undo";
+    undo.addEventListener("click", async () => {
+      if (await post("history-undo", task.id)) { closeTask(); go("chats"); }
+    });
+    row.prepend(undo);
+    undoing.textContent = "Undo takes back what this did to files. Recycling anything asks you first. A file changed since is left alone.";
+  } else if (task.undone) {
+    undoing.textContent = "This was undone.";
+  } else if (task.steps.length) {
+    undoing.textContent = "Clicks and typing can't be undone.";
+  }
+  body.append(title, facts, answered, answer, stepsTitle, task.steps.length ? steps : none, undoing, row);
+  view("taskview");
+}
+function closeTask() { shownTask = -1; showTasks(); view("chatview"); }
+
+/* What Mikuda is doing. */
+function show(now) {
+  // Notes from before the page opened do not hide the greeting.
+  if (now.lines.some((line) => after > 0 || line.who !== "note")) { home(false); }
+  scrolled((chat) => { for (const line of now.lines) { add(line, chat); after = Math.max(after, line.number); } });
+  // A look chosen by words. A click here already shows its own.
+  for (const button of document.querySelectorAll("[data-style-pick]")) {
+    button.setAttribute("aria-pressed", button.dataset.stylePick === now.style ? "true" : "false");
+  }
+  for (const button of document.querySelectorAll("[data-screen-pick]")) {
+    button.setAttribute("aria-pressed", button.dataset.screenPick === now.notchScreen ? "true" : "false");
+  }
+  if (now.theme !== lastTheme) {
+    if (lastTheme !== null && now.theme !== document.documentElement.dataset.theme) {
+      document.documentElement.dataset.theme = now.theme;
+      themed();
+    }
+    lastTheme = now.theme;
+  }
+  // A setting asked for by words that needs a click: show where. Only asks
+  // made after this page opened count, and the quick panel leaves it to the
+  // main window.
+  if (now.open) {
+    if (opened !== null && now.open.number > opened && !quick) { openPlace(now.open.place); }
+    opened = now.open.number;
+  }
+  if (now.mood !== mood) {
+    mood = now.mood;
+    for (const id of ["face", "headface", "chatface", "cardface", "agentface", "helloface"]) { $(id).src = base + "face/" + mood; }
+  }
+  const name = STATES[now.state] || now.state;
+  $("state").textContent = name;
+  $("me").title = "Mikuda: " + name;
+  $("lamp").className = "lamp " + (now.problem ? "bad" : LAMPS[now.state] || "");
+  $("doing").textContent = now.words || (now.acts ? "" : (setup && setup.controlTest != null ? "I only answer here. To let me use this computer, open First setup, Give access." : "I only answer here. I am not allowed to use this computer yet."));
+  if (now.state !== state) {
+    state = now.state;
+    running = state === "running" ? Date.now() : null;
+  }
+  $("nowwords").textContent = now.words || (state === "running" ? "Working…" : "Nothing running.");
+  $("timer").textContent = running ? seconds(Date.now() - running) : "";
+  const banner = $("banner");
+  banner.className = "";
+  if (now.question) {
+    banner.textContent = "Look at Mikuda to confirm: " + now.question;
+    banner.className = "shown";
+  } else if (now.problem) {
+    banner.textContent = now.problem;
+    banner.className = "shown problem";
+  }
+  $("resume").disabled = now.state !== "paused";
+  $("resume").hidden = now.state !== "paused";
+  const pick = $("brain");
+  pick.disabled = !now.brains;
+  if (!pick.matches(":focus")) {
+    pick.replaceChildren();
+    if (!now.brains) {
+      pick.append(new Option("Instant commands only", ""));
+    } else {
+      if (!now.choices.some((c) => c.chosen)) { pick.append(new Option("Choose a brain", "")); }
+      for (const choice of now.choices) {
+        const option = new Option(choice.title + (choice.problem ? " (" + choice.problem + ")" : ""), choice.name, false, choice.chosen);
+        option.title = choice.about;
+        option.disabled = !!choice.problem;
+        pick.append(option);
+      }
+    }
+  }
+  $("cardbrain").textContent = now.brainTitle || "Instant commands";
+  $("cardbrain").title = now.brain || "";
+  $("agenttag").textContent = $("cardbrain").textContent;
+  const way = WAYS.find(([name]) => name === now.way);
+  $("cardway").textContent = way ? way[2] : "";
+  $("brainabout").textContent = now.brainTitle ? "Now: " + now.brainTitle + "." : "No brain is chosen yet.";
+  for (const [id, way] of [["doit", "do"], ["showonly", "show"], ["guide", "guide"], ["background", "background"], ["answeronly", "answer"]]) {
+    $(id).setAttribute("aria-pressed", now.way === way ? "true" : "false");
+  }
+  addOn = now.addOn;
+  $("background").disabled = !addOn.here;
+  $("addonshow").disabled = !addOn.here;
+  $("addonstate").textContent = !addOn.here ? "Background is not on this system yet."
+    : addOn.ready ? "The add-on is connected. Background is ready."
+    : addOn.asked ? "The add-on is not connected. Is Chrome open, and the add-on added?" : "The add-on is not added yet.";
+  if (addOn.asked && addOn.folder) { $("addonfolder").textContent = addOn.folder; }
+  $("privatetag").hidden = !now.private;
+  if (!quick && !setupSeen) {
+    setupSeen = true;
+    if (!now.setupDone) { openSetup(); }
+  }
+  if (trying && now.problem && $("trysaid")) { $("trysaid").textContent = now.problem; }
+  const voice = now.voice;
+  for (const id of ["wake", "speak"]) {
+    $(id).disabled = !voice.ready || (id === "speak" && !voice.canSpeak);
+    $(id).setAttribute("aria-checked", !$(id).disabled && voice[id] ? "true" : "false");
+  }
+  $("speakwhy").textContent = voice.ready && !voice.canSpeak ? "Get the voice first: press Download above." : "Replies are read out loud.";
+  $("talk").disabled = !voice.ready;
+  $("voicewhy").textContent = voice.ready ? "" : voice.why;
+  if (!quick) { showVoiceId(voice.ready ? voice.id : null); }
+  showJob(now.job);
+  if (now.history !== pastCount) { pastCount = now.history; $("pastcount").textContent = pastCount || ""; loadTasks(); }
+  if (now.routines !== savedCount) {
+    savedCount = now.routines;
+    $("savedcount").textContent = savedCount || "";
+    loadSaved();
+  }
+  if (now.closing && !closed) {
+    closed = true;
+    note("Mikuda closed. You can close this window.");
+  }
+}
+
+/* Voice ID: drawn again only when something changed, so a button stays under
+   the pointer. */
+let idDrawn = "";
+function showVoiceId(id) {
+  const now = JSON.stringify(id);
+  if (now === idDrawn) { return; }
+  idDrawn = now;
+  const box = $("setid");
+  box.replaceChildren();
+  if (!id || (id.why && !id.on)) {
+    box.append(el("p", "quiet small", id ? id.why : "Voice is off in this mode."));
+    return;
+  }
+  const press = (name, what, look) => {
+    const button = el("button", look || null, name);
+    button.type = "button";
+    button.addEventListener("click", () => change("voice-id", what));
+    return button;
+  };
+  if (id.learning) {
+    box.append(el("p", "quiet small", "Read this out loud, as you normally speak. Sentence " + id.learning.number + " of " + id.learning.of + "."));
+    const sentence = el("p", null);
+    sentence.append(el("b", null, id.learning.sentence));
+    sentence.setAttribute("aria-live", "polite");
+    box.append(sentence);
+    const row = el("div", "row"); row.style.padding = "4px 0 12px";
+    row.append(press("Cancel", "cancel"), el("span", "quiet small", id.note || "Then wait a moment for the next one."));
+    box.append(row);
+    return;
+  }
+  const line = id.why ? id.why + " Until then only the talk key and typing work."
+    : id.learned ? "Spoken requests work only in your voice. Anyone can still say stop. The talk key works for whoever holds it."
+    : id.on ? "I cannot read your voice, so spoken requests are refused. Learn it again, or turn this off."
+    : "First let Mikuda learn your voice.";
+  box.append(switchRow("Only answer to my voice", line, id.on, !id.on && !id.learned, (on) => change("voice-id", on ? "on" : "off")));
+  const row = el("div", "row");
+  row.style.padding = "10px 0";
+  row.append(press(id.learned ? "Learn again" : "Learn my voice", "learn"));
+  if (id.canAdd) { row.append(press("Add a recording", "add")); }
+  if (id.learned) {
+    const gone = el("button", "danger plain", "Delete my voice");
+    gone.type = "button";
+    gone.addEventListener("click", () => {
+      if (gone.dataset.sure !== "yes") {
+        gone.dataset.sure = "yes";
+        gone.textContent = "Click again to delete";
+        setTimeout(() => { gone.dataset.sure = ""; gone.textContent = "Delete my voice"; }, 4000);
+        return;
+      }
+      change("voice-id", "delete");
+    });
+    row.append(gone);
+  }
+  box.append(row);
+  if (id.note) { box.append(el("p", "small", id.note)); }
+  box.append(el("p", "quiet small", "A filter, not a lock: a good recording of you can pass. Risky things still wait for your click. Your recordings are not kept, and your voice never leaves this PC."));
+}
+
+function showJob(job) {
+  const bar = $("jobbar"), item = $("jobitem");
+  if (!job) { bar.hidden = true; item.hidden = true; return; }
+  const running = job.phase === "running" || job.phase === "stopping";
+  const words = { running: "Working", stopping: "Stopping", done: "Done", stopped: "Stopped", failed: "Failed" };
+  item.hidden = false;
+  $("jobtag").textContent = words[job.phase] || job.phase;
+  $("jobtime").textContent = seconds(job.tookMs);
+  $("jobnow").textContent = running ? (job.now || "Working…") : job.answer;
+  item.title = job.doer + " in " + job.path;
+  bar.hidden = jobHidden === job.id;
+  bar.className = running ? "" : job.phase === "done" ? "done" : job.phase === "failed" ? "bad" : "cut";
+  $("jobtitle").textContent = "Job in " + job.folder + ": " + job.task;
+  $("jobtitle").title = job.doer + " in " + job.path;
+  let line = running ? (job.now || "Working…") : job.answer;
+  if (job.changes) { line += " · " + job.changes + (job.changes === 1 ? " change" : " changes"); }
+  $("jobline").textContent = line;
+  $("jobtimer").textContent = seconds(job.tookMs);
+  $("jobstop").hidden = !running;
+  $("jobstop").disabled = job.phase === "stopping";
+  $("jobrecycle").hidden = running || !job.wishes;
+  $("jobrecycle").textContent = "Recycle " + job.wishes + (job.wishes === 1 ? " thing" : " things") + " it suggests";
+  $("jobhide").hidden = running;
+  jobSeen = job.id;
+}
+
+async function poll() {
+  if (closed) { return; }
+  try {
+    const answer = await fetch(base + "state?after=" + after, { cache: "no-store" });
+    if (answer.ok) { show(await answer.json()); }
+  } catch (_) {
+    if (!closed) { closed = true; note("Mikuda closed. You can close this window."); }
+    return;
+  }
+  setTimeout(poll, 400);
+}
+
+function look() {
+  if (!seeing || closed) { return; }
+  shots += 1;
+  $("shot").src = base + "screen?n=" + shots;
+}
+$("shot").addEventListener("load", () => { $("screenwhy").textContent = ""; setTimeout(look, 1500); });
+$("shot").addEventListener("error", () => { $("screenwhy").textContent = "I cannot see the screen now."; setTimeout(look, 3000); });
+$("see").addEventListener("click", () => {
+  seeing = !seeing;
+  $("see").setAttribute("aria-checked", seeing ? "true" : "false");
+  $("screenview").classList.toggle("seeing", seeing);
+  $("screenwhy").textContent = seeing ? "" : "The screen is not shown. Turn it on in the list.";
+  if (seeing) { look(); } else { $("shot").removeAttribute("src"); }
+});
+
+/* Asking. */
+function grow() {
+  const text = $("text");
+  text.style.height = "36px";
+  text.style.height = Math.min(text.scrollHeight, 160) + "px";
+}
+function send() {
+  const text = $("text").value.trim();
+  if (!text) { return; }
+  $("text").value = "";
+  grow();
+  ask(text);
+}
+$("send").addEventListener("click", send);
+$("text").addEventListener("input", grow);
+$("text").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); }
+});
+$("newtask").addEventListener("click", () => { closeTask(); go("chats"); home(true); $("text").focus(); });
+$("stop").addEventListener("click", () => post("stop"));
+$("jobstop").addEventListener("click", () => post("job-stop"));
+$("jobrecycle").addEventListener("click", () => post("job-recycle"));
+$("jobhide").addEventListener("click", () => { jobHidden = jobSeen; $("jobbar").hidden = true; });
+$("jobitem").addEventListener("click", () => { jobHidden = ""; closeTask(); go("chats"); home(false); });
+$("resume").addEventListener("click", () => post("resume"));
+$("brain").addEventListener("change", (event) => { if (event.target.value) { post("brain", event.target.value); } event.target.blur(); });
+$("doit").addEventListener("click", () => post("way", "do"));
+$("showonly").addEventListener("click", () => post("way", "show"));
+$("guide").addEventListener("click", () => post("way", "guide"));
+$("background").addEventListener("click", goBehind);
+$("answeronly").addEventListener("click", () => post("way", "answer"));
+$("addonshow").addEventListener("click", () => post("addon-show"));
+for (const id of ["wake", "speak"]) {
+  $(id).addEventListener("click", () => {
+    const on = $(id).getAttribute("aria-checked") !== "true";
+    post("switch", id + (on ? " on" : " off"));
+  });
+}
+$("clear").addEventListener("click", async () => {
+  if ($("clear").dataset.sure !== "yes") {
+    $("clear").dataset.sure = "yes";
+    $("clear").textContent = "Click again to clear";
+    setTimeout(() => { $("clear").dataset.sure = ""; $("clear").textContent = "Clear"; }, 4000);
+    return;
+  }
+  $("clear").dataset.sure = "";
+  $("clear").textContent = "Clear";
+  if (await post("history-clear")) { closeTask(); loadTasks(); }
+});
+$("quit").addEventListener("click", () => post("quit"));
+$("openmain").addEventListener("click", () => tellWindow("open"));
+const talk = $("talk");
+const down = () => { if (talk.getAttribute("aria-pressed") !== "true") { talk.setAttribute("aria-pressed", "true"); post("talk", "down"); } };
+const up = () => { if (talk.getAttribute("aria-pressed") === "true") { talk.setAttribute("aria-pressed", "false"); post("talk", "up"); } };
+talk.addEventListener("pointerdown", down);
+talk.addEventListener("pointerup", up);
+talk.addEventListener("pointerleave", up);
+talk.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); down(); } });
+talk.addEventListener("keyup", (event) => { if (event.key === " " || event.key === "Enter") { up(); } });
+window.addEventListener("blur", up);
+
+/* Background needs the add-on in Chrome: without it, its steps open. */
+let addOn = { here: false, asked: false, ready: false };
+async function goBehind() {
+  const there = addOn.ready;
+  if (await post("way", "background") && !there && !quick) { openSettings("background"); }
+}
+
+/* Settings: a sheet over the window. */
+let before = null;
+function part(name) {
+  for (const button of document.querySelectorAll("#prefs nav [data-part]")) {
+    button.setAttribute("aria-current", button.dataset.part === name ? "true" : "false");
+  }
+  for (const section of document.querySelectorAll(".part")) { section.classList.toggle("shown", section.id === "part-" + name); }
+  if (name === "skills") { loadSkills(); }
+}
+function openSettings(name) {
+  before = document.activeElement;
+  part(name || "general");
+  fillSettings();
+  $("prefs").classList.add("shown");
+  $("prefsheet").focus();
+}
+function openPlace(name) {
+  tellWindow("open");
+  if (name === "picker" || name === "way") {
+    if ($("prefs").classList.contains("shown")) { closeSettings(); }
+    go("chats");
+    const target = $(name === "picker" ? "brain" : "doit");
+    target.focus();
+    target.classList.add("pointed");
+    setTimeout(() => target.classList.remove("pointed"), 2500);
+  } else {
+    openSettings(name);
+  }
+}
+function closeSettings() {
+  $("prefs").classList.remove("shown");
+  if (before && before.focus) { before.focus(); }
+}
+for (const button of document.querySelectorAll("#prefs nav [data-part]")) {
+  button.addEventListener("click", () => part(button.dataset.part));
+}
+$("opensettings").addEventListener("click", () => openSettings("general"));
+$("help").addEventListener("click", () => openSettings("how"));
+$("me").addEventListener("click", () => { go("chats"); $("text").focus(); });
+$("closeprefs").addEventListener("click", closeSettings);
+$("prefs").addEventListener("click", (event) => { if (event.target === $("prefs")) { closeSettings(); } });
+
+/* The first setup, and the settings it shares with the Settings sheet. */
+let setup = null, step = 0, setupSeen = false, trying = false, tryFrom = 0;
+const STEPS = [
+  ["Give access", "Mikuda asks your computer for only what it needs, so it can hear you and see that you are there.", "listening", 2],
+  ["Choose a brain", "The brain understands what you ask. Each one says what it costs, and where your data goes.", "thinking", 0],
+  ["What is sent", "Exactly what leaves this PC, when, and to whom.", "asking", 1],
+  ["Your voice", "Choose how Mikuda hears you, then tap or hold the talk key and speak.", "listening", 3],
+  ["How it works with you", "Choose how much Mikuda may do. You can stop it at any moment.", "working", 4],
+  ["Try it", "A safe first task that changes nothing on your PC.", "done", 5],
+];
+// The step that says what is sent; a cloud brain needs a yes here.
+const SENT = 2;
+const WAYS = [
+  ["do", "Use my mouse", "Mikuda moves the pointer and types while you watch. Touch the mouse and it pauses."],
+  ["show", "Show only", "It points at what it would do on the screen, step by step, and changes nothing."],
+  ["guide", "Guide", "It points at each step and you do it with your own hands. It waits for you."],
+  ["background", "Background", "It works on web pages in its own Chrome window. Your mouse and keyboard stay yours. Needs a small Chrome add-on."],
+  ["answer", "Answer only", "It answers in words and never uses the computer."],
+];
+
+function el(tag, className, text) {
+  const made = document.createElement(tag);
+  if (className) { made.className = className; }
+  if (text != null) { made.textContent = text; }
+  return made;
+}
+
+/* Like post, but the reason for a no is shown in the setup or the sheet. */
+async function change(what, body) {
+  $("setupnote").textContent = "";
+  $("depnote").textContent = "";
+  try {
+    const answer = await fetch(base + what, { method: "POST", body: body || "", cache: "no-store" });
+    const text = await answer.text();
+    if (!answer.ok) { $("setupnote").textContent = $("depnote").textContent = text; if (!$("setup").classList.contains("shown")) { note(text); } return null; }
+    return text;
+  } catch (_) { $("setupnote").textContent = "Mikuda does not answer."; return null; }
+}
+
+async function refresh() {
+  const got = await get("setup");
+  if (got) { setup = got; }
+  if (!setup) { return; }
+  if ($("setup").classList.contains("shown")) { drawStep(); }
+  if ($("prefs").classList.contains("shown")) { fillSettings(); }
+}
+
+function store() { return setup && setup.system === "Windows" ? "Windows Credential Manager" : setup && setup.system === "Mac" ? "your Mac's Keychain" : "the system's safe store"; }
+
+function stateMark(kind, text) { return el("span", "state " + kind, text); }
+
+function switchRow(title, sub, on, disabled, flip) {
+  const row = el("div", "switch");
+  const words = el("span", null, title);
+  if (sub) { words.append(el("br"), el("span", "quiet small", sub)); }
+  const button = el("button");
+  button.type = "button";
+  button.setAttribute("role", "switch");
+  button.setAttribute("aria-label", title);
+  button.setAttribute("aria-checked", on ? "true" : "false");
+  button.disabled = !!disabled;
+  button.addEventListener("click", () => flip(!on));
+  row.append(words, button);
+  return row;
+}
+
+const KEY_NAMES = { claude: ["ANTHROPIC_API_KEY", "Claude"], gemini: ["GEMINI_API_KEY", "Gemini"], openai: ["OPENAI_API_KEY", "OpenAI"], openrouter: ["OPENROUTER_API_KEY", "OpenRouter"], commandcode: ["COMMAND_CODE_API_KEY", "Command Code"], deepseek: ["DEEPSEEK_API_KEY", "DeepSeek"], sarvam: ["SARVAM_API_KEY", "Sarvam"] };
+function keyRow(which) {
+  const row = el("div", "keyrow");
+  const found = setup.keys[which];
+  if (found === "environment") {
+    row.append(el("span", null, "The key comes from " + KEY_NAMES[which][0] + "."));
+    return row;
+  }
+  if (found === "kept") {
+    const remove = el("button", "danger", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      if (await change("key", JSON.stringify({ which, key: "" })) != null) { refresh(); }
+    });
+    row.append(el("span", "grow", "Key kept in " + store() + "."), remove);
+    return row;
+  }
+  const input = el("input");
+  input.type = "password";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.placeholder = "Paste your " + KEY_NAMES[which][1] + " API key";
+  input.setAttribute("aria-label", input.placeholder);
+  const save = el("button", "main", "Save");
+  save.type = "button";
+  const keep = async (event) => {
+    event.stopPropagation();
+    const key = input.value;
+    input.value = "";
+    if (key.trim() && await change("key", JSON.stringify({ which, key })) != null) { refresh(); }
+  };
+  save.addEventListener("click", keep);
+  input.addEventListener("click", (event) => event.stopPropagation());
+  input.addEventListener("keydown", (event) => { event.stopPropagation(); if (event.key === "Enter") { keep(event); } });
+  row.append(input, save);
+  return row;
+}
+
+function brainCards() {
+  const box = el("div");
+  if (!setup.brains.length) {
+    box.append(el("p", "quiet", "Only instant commands work in this mode. Nothing is sent anywhere."));
+    return box;
+  }
+  const picks = el("div", "picks");
+  picks.setAttribute("role", "radiogroup");
+  picks.setAttribute("aria-label", "Brain");
+  for (const brain of setup.brains) {
+    const card = el("div", "choice");
+    card.setAttribute("role", "radio");
+    card.tabIndex = 0;
+    card.setAttribute("aria-checked", brain.chosen ? "true" : "false");
+    card.setAttribute("aria-disabled", brain.problem ? "true" : "false");
+    card.append(el("b", null, brain.title), el("span", null, brain.cost), el("span", "data", "Where data goes: " + brain.data));
+    card.append(brain.problem ? stateMark("no", brain.problem) : stateMark("ok", brain.chosen ? "Chosen" : "Ready"));
+    if (brain.name === "claude") { card.append(keyRow("claude")); }
+    if (brain.name === "gemini-live") { card.append(keyRow("gemini")); }
+    const pick = async () => { if (!brain.problem && await change("brain", brain.name) != null) { refresh(); } };
+    card.addEventListener("click", pick);
+    card.addEventListener("keydown", (event) => { if (event.target === card && (event.key === " " || event.key === "Enter")) { event.preventDefault(); pick(); } });
+    picks.append(card);
+  }
+  const again = el("button", null, "Check again");
+  again.type = "button";
+  again.addEventListener("click", refresh);
+  const row = el("div", "row");
+  row.append(again, el("span", "quiet small", "Installed Claude Code or Codex, or signed in? Check again. OpenRouter, Command Code, OpenAI, DeepSeek and your own server are in Settings, Brain."));
+  box.append(picks, row);
+  return box;
+}
+
+function chosenBrain() { return setup.brains.find((brain) => brain.chosen); }
+function mustAgree() { const brain = chosenBrain(); return !!(brain && brain.cloud && !setup.shared); }
+
+function sentStep() {
+  const box = el("div");
+  const brain = chosenBrain();
+  const card = el("div", "card");
+  if (!brain) {
+    card.append(el("p", null, "No brain is chosen, so nothing is sent anywhere. Only instant commands work, on this PC."));
+    box.append(card);
+    return box;
+  }
+  if (!brain.cloud) {
+    card.append(el("p", null, "The local model runs on this PC. Nothing leaves it: not your words, not your screen."));
+    box.append(card);
+    return box;
+  }
+  const facts = el("dl", "facts2");
+  for (const [name, value] of [
+    ["What", brain.data],
+    ["When", "Only while a task you asked for runs. Nothing is sent between tasks."],
+    ["To whom", brain.title + ", under its own terms."],
+    ["Never", "Your voice: it becomes text on this PC first. Your history, saved steps, settings and keys."],
+  ]) { facts.append(el("dt", null, name), el("dd", null, value)); }
+  card.append(facts);
+  const share = el("div", "picks");
+  const whole = el("div", "choice");
+  whole.setAttribute("aria-checked", setup.shared ? "true" : "false");
+  whole.append(el("b", null, "The whole screen"), el("span", "data", "The brain sees what you see, so it can help in any app."));
+  const one = el("div", "choice");
+  one.setAttribute("aria-disabled", "true");
+  one.append(el("b", null, "One app only"), el("span", "data", "Only that app's window is seen."), stateMark("off", "Coming later"));
+  share.append(whole, one);
+  const agree = el("div", "card");
+  agree.append(switchRow("I understand what is sent", "You cannot skip this step while a cloud brain is chosen.", setup.shared, false, async (on) => {
+    if (await change("shared", on ? "screen" : "none") != null) { refresh(); }
+  }));
+  whole.addEventListener("click", async () => { if (!setup.shared && await change("shared", "screen") != null) { refresh(); } });
+  box.append(card, share, agree);
+  return box;
+}
+
+/* The answer is given outside this page, so look for it a while. */
+let accessPoll = null;
+function pollAccess(left) {
+  clearTimeout(accessPoll);
+  if (!left || STEPS[step][0] !== "Give access" || !$("setup").classList.contains("shown")) { return; }
+  accessPoll = setTimeout(async () => { await refresh(); pollAccess(left - 1); }, 1500);
+}
+function accessRow(name, why, allowed, page) {
+  const row = el("div", "switch");
+  const words = el("span", null, name);
+  words.append(el("br"), el("span", "quiet small", why));
+  const right = el("div", "row");
+  right.append(allowed === true ? stateMark("ok", "Allowed") : allowed === false ? stateMark("no", "Not yet") : stateMark("off", "Cannot tell"));
+  const open = el("button", null, allowed === false ? "Allow" : "Open settings");
+  open.type = "button";
+  open.addEventListener("click", async () => { if (await change(page) != null) { pollAccess(40); } });
+  right.append(open);
+  row.append(words, right);
+  return row;
+}
+
+/* Mikuda may act only after the user's hand stopped it once. */
+function testRow() {
+  const row = el("div", "switch");
+  const words = el("span", null, "Control test");
+  words.append(el("br"), el("span", "quiet small", "Control stays off until this passed. Take your hands off: Mikuda moves only the pointer. When its bar says so, move the mouse to stop it."));
+  const right = el("div", "row");
+  const ready = setup.screen && setup.control && setup.input;
+  right.append(setup.controlTest ? stateMark("ok", setup.acts ? "Control is on" : "Passed") : stateMark("no", "Not yet"));
+  const start = smallButton(setup.controlTest ? "Test again" : "Start test", async () => { if (await change("control-test") != null) { pollAccess(40); } }, setup.controlTest ? null : "main");
+  start.disabled = !ready;
+  right.append(start);
+  row.append(words, right);
+  return row;
+}
+
+function allowStep() {
+  const card = el("div", "card");
+  if (setup.input !== null) {
+    card.append(accessRow("Input Monitoring", "So Mikuda can tell your own mouse and keys from its own. Without it, it cannot act.", setup.input, "input-settings"));
+  }
+  if (setup.screen !== null) {
+    card.append(accessRow("Screen Recording", "So Mikuda can see the screen while it works for you. It records no video.", setup.screen, "screen-settings"));
+  }
+  if (setup.control !== null) {
+    card.append(accessRow("Accessibility", "So Mikuda can click, type, and read the names of buttons.", setup.control, "control-settings"));
+  }
+  if (setup.microphone !== null) {
+    card.append(accessRow("Microphone", "So you can talk to Mikuda. The sound becomes text on this PC.", setup.microphone, "microphone-settings"));
+  } else {
+    const none = el("div", "switch");
+    const words = el("span", null, "Microphone");
+    words.append(el("br"), el("span", "quiet small", "Voice is not built for this computer yet, so Mikuda does not use the microphone. Type your requests for now."));
+    none.append(words);
+    card.append(none);
+  }
+  if (setup.controlTest !== null) { card.append(testRow()); }
+  const again = el("button", null, "Check again");
+  again.type = "button";
+  again.addEventListener("click", refresh);
+  const more = el("p", "quiet small", setup.controlTest === null
+    ? "Nothing else is needed. Mikuda sees the screen and uses the mouse only while you watch, and only when you ask. After you allow something, you may need to start Mikuda again."
+    : "Mikuda sees the screen and uses the mouse only while you watch, and only when you ask. After you allow something, quit Mikuda and open it again. If a row stays at Not yet although it is on in System Settings, remove Mikuda from that list with the minus button and allow it again.");
+  const box = el("div");
+  box.append(card, el("div", "row"), more);
+  box.children[1].append(again);
+  return box;
+}
+
+function voiceRows(card) {
+  const voice = setup.voice;
+  const keyRowEl = el("div", "switch");
+  const words = el("span", null, "Talk key");
+  words.append(el("br"), el("span", "quiet small", setup.system === "Mac" ? "Tap it, or hold it, and speak. Ctrl, Option, Shift or Cmd with one more key. Alt is the Option key." : "Tap it, or hold it, and speak. Ctrl, Alt, Shift or Win with one more key."));
+  const keys = el("div", "talkkey");
+  const input = el("input");
+  input.value = voice.key;
+  input.setAttribute("aria-label", "Talk key");
+  input.spellcheck = false;
+  const save = el("button", null, "Change");
+  save.type = "button";
+  save.addEventListener("click", async () => { if (await change("talk-key", input.value.trim()) != null) { refresh(); } });
+  keys.append(input, save);
+  keyRowEl.append(words, keys);
+  card.append(keyRowEl);
+  if (voice.microphones && voice.microphones.length) {
+    const micRow = el("div", "switch");
+    const about = el("span", null, "Microphone");
+    about.append(el("br"), el("span", "quiet small", "If the one you chose is unplugged, the usual one is used."));
+    const pick = el("select");
+    pick.setAttribute("aria-label", "Microphone");
+    pick.append(new Option("The usual one, set in Windows", ""));
+    for (const mic of voice.microphones) { pick.append(new Option(mic.name, mic.id)); }
+    pick.value = voice.microphones.some((mic) => mic.id === voice.microphone) ? voice.microphone : "";
+    pick.addEventListener("click", (event) => event.stopPropagation());
+    pick.addEventListener("change", async () => { if (await change("microphone", pick.value) != null) { refresh(); } });
+    micRow.append(about, pick);
+    card.append(micRow);
+  }
+}
+
+/* Text to speech: the voice that reads the answers. */
+function speakRows(card, withSpeak) {
+  const voice = setup.voice;
+  if (!voice.speaks) {
+    card.append(el("p", "quiet small", "Answers are only shown here. Speaking them is not built for this computer yet."));
+    return;
+  }
+  if (withSpeak) card.append(switchRow("Speak replies", !voice.ready ? "Voice is off in this mode." : voice.here ? "Replies are read out loud." : "Get the voice first.", voice.speak && voice.here, !voice.ready || !voice.here, async (on) => {
+    if (await change("switch", "speak " + (on ? "on" : "off")) != null) { refresh(); }
+  }));
+  const kokoro = el("div", "switch");
+  const about = el("span", "grow");
+  about.append(el("b", null, "Kokoro"), el("br"), el("span", "quiet small", "Speaks English on this computer: free, private, and with no internet. Bangla answers need a Sarvam key."));
+  const state = el("div", "row");
+  state.append(voice.here ? stateMark("ok", "Ready") : stateMark("no", "Press Download"));
+  kokoro.append(about, state);
+  card.append(kokoro);
+  const pick = el("div", "switch");
+  pick.append(el("span", null, "Voice"));
+  const right = el("div", "row");
+  const seg = el("div", "seg");
+  for (const [word, name] of [["girl", "Girl"], ["boy", "Boy"]]) {
+    const button = el("button", null, name);
+    button.type = "button";
+    button.setAttribute("aria-pressed", (word === "boy") === voice.boy ? "true" : "false");
+    button.addEventListener("click", async () => { if (await change("voice", word) != null) { refresh(); } });
+    seg.append(button);
+  }
+  const test = el("button", null, "Hear a test");
+  test.type = "button";
+  test.disabled = !voice.ready || !voice.here;
+  test.addEventListener("click", () => change("voice-test"));
+  right.append(seg, test);
+  pick.append(right);
+  card.append(pick);
+}
+
+/* Whisper, the voice and the Voice ID model: one click fetches them all. */
+function filesBox() {
+  const box = el("div", "filesbox");
+  drawFiles(box);
+  return box;
+}
+function drawFiles(box) {
+  box.replaceChildren();
+  if (!setup) { return; }
+  const files = setup.voiceFiles;
+  if (!files && (setup.voice.ready || setup.system === "Linux")) { return; }
+  const card = el("div", "card");
+  const row = el("div", "switch");
+  const words = el("span", "grow");
+  const right = el("div", "row");
+  if (!files) {
+    words.append(el("b", null, "The voice files are here"), el("br"), el("span", "quiet small", setup.system === "Mac" ? "Quit Mikuda, with Quit at the bottom of the side list, and open it again to talk with it." : "Quit Mikuda from its tray icon and open it again to talk with it."));
+    right.append(stateMark("ok", "Ready"));
+  } else {
+    words.append(el("b", null, "Get the voice"), " ", el("span", "quiet small", files.size), el("br"),
+      el("span", "quiet small", setup.voice.speaks ? "Mikuda needs these free files to " + (setup.voice.ready ? "speak" : "hear and speak") + " on this computer. They come from GitHub and Hugging Face, and each one is checked. " + (setup.voice.ready ? "Without them answers are only shown." : "Without them you can type.") : "Mikuda needs this free file to hear you on this computer. It comes from Hugging Face and is checked. Without it you can type."));
+    const down = files.download;
+    if (down && !down.problem) {
+      const part = down.total ? Math.floor(down.got * 100 / down.total) : 0;
+      right.append(el("span", "quiet small", "Downloading " + part + "%"), smallButton("Stop", () => change("voice-files", "stop")));
+    } else {
+      if (down) { words.append(el("br"), el("span", "state no", down.problem)); }
+      right.append(smallButton("Download", async () => { if (await change("voice-files", "start") != null) { pollHearing(); } }, "main"));
+    }
+  }
+  row.append(words, right);
+  card.append(row);
+  box.append(card);
+}
+
+/* Speech to text: which model hears you. Nothing downloads until asked. */
+let hearPoll = null;
+function smallButton(label, then, className) {
+  const button = el("button", className || null, label);
+  button.type = "button";
+  button.addEventListener("click", (event) => { event.stopPropagation(); then(); });
+  return button;
+}
+function hearingBox() {
+  const box = el("div", "card hearbox");
+  drawHearing(box);
+  return box;
+}
+function drawHearing(box) {
+  box.replaceChildren();
+  const hearing = setup && setup.hearing;
+  if (!hearing) { return; }
+  let going = false;
+  for (const model of hearing.models) {
+    const row = el("div", "switch");
+    const words = el("span", "grow");
+    words.append(el("b", null, model.title));
+    if (model.size) { words.append(" ", el("span", "quiet small", model.size)); }
+    words.append(el("br"), el("span", "quiet small", model.about));
+    if (model.path) { words.append(el("br"), el("span", "quiet small", model.path)); }
+    const right = el("div", "row");
+    const down = model.download;
+    if (model.chosen && !model.problem) {
+      right.append(stateMark("ok", "In use"));
+    } else if (down && !down.problem) {
+      going = true;
+      const part = down.total ? Math.floor(down.got * 100 / down.total) : 0;
+      right.append(el("span", "quiet small", "Downloading " + part + "%"), smallButton("Stop", () => change("hearing-stop", model.id)));
+    } else if (model.kind === "download" && model.problem) {
+      if (down && down.problem) { words.append(el("br"), el("span", "state no", down.problem)); }
+      right.append(smallButton("Download", async () => { if (await change("hearing-download", model.id) != null) { pollHearing(); } }, "main"));
+    } else if (!model.problem) {
+      right.append(smallButton("Use", async () => { if (await change("hearing", model.id) != null) { refresh(); } }));
+    } else if (model.kind !== "cloud") {
+      words.append(el("br"), el("span", "state no", model.problem));
+    }
+    if (model.kind === "own") {
+      right.append(sureButton("Remove", async () => { if (await change("hearing-remove", model.id) != null) { refresh(); } }));
+    }
+    row.append(words, right);
+    box.append(row);
+    if (model.kind === "cloud") {
+      box.append(keyRow("sarvam"));
+      if (setup.keys.sarvam && model.problem) { box.append(el("p", "small", model.problem)); }
+    }
+  }
+  const pack = setup.voiceFiles && setup.voiceFiles.download;
+  if (pack && !pack.problem) { going = true; }
+  clearTimeout(hearPoll);
+  if (going) { hearPoll = setTimeout(pollHearing, 1000); }
+}
+async function pollHearing() {
+  const got = await get("setup");
+  if (got) { setup = got; }
+  document.querySelectorAll(".filesbox").forEach(drawFiles);
+  document.querySelectorAll(".saybox").forEach((box) => { box.replaceChildren(); speakRows(box, true); });
+  if ($("prefs").classList.contains("shown")) { $("setsay").replaceChildren(); speakRows($("setsay")); }
+  document.querySelectorAll(".hearbox").forEach(drawHearing);
+}
+/* Dependencies: the engine, local models, and how to connect a cloud brain. */
+let localPoll = null;
+function downloadState(id, down, words, right, label) {
+  if (down && !down.problem) {
+    const part = down.total ? Math.floor(down.got * 100 / down.total) : 0;
+    right.append(el("span", "quiet small", part >= 100 ? "Finishing" : "Downloading " + part + "%"), smallButton("Stop", () => change("local-stop", id)));
+    return;
+  }
+  if (down) { words.append(el("br"), el("span", "state no", down.problem)); }
+  const get = smallButton(label, async () => { if (await change("local-download", id) != null) { pollLocal(); } }, "main");
+  get.disabled = setup.local.busy;
+  right.append(get);
+}
+function depRow(title, size, about) {
+  const row = el("div", "switch"), words = el("span", "grow"), right = el("div", "row");
+  words.append(el("b", null, title));
+  if (size) { words.append(" ", el("span", "quiet small", size)); }
+  words.append(el("br"), el("span", "quiet small", about));
+  row.append(words, right);
+  return [row, words, right];
+}
+function drawLocal() {
+  const local = setup && setup.local;
+  if (!local) { return; }
+  const engine = local.engine;
+  const canRun = engine.here || engine.offered;
+  const [row, words, right] = depRow("Local AI engine", engine.here ? "" : engine.size, "llama.cpp. It runs a local model. Cloud AI does not need it.");
+  if (engine.here) {
+    right.append(stateMark("ok", "Ready"));
+    if (engine.ours) {
+      right.append(sureButton("Remove", async () => { if (await change("local-remove", engine.id) != null) { refresh(); } }));
+    } else { words.append(el("br"), el("span", "quiet small", engine.path)); }
+  } else if (engine.offered) {
+    downloadState(engine.id, engine.download, words, right, "Download");
+  } else {
+    words.append(el("br"), el("span", "quiet small", setup.system === "Mac" ? "Its makers have no ready file for Macs with an Intel chip. Use a cloud AI." : "Not offered for this computer yet. A " + engine.program + " on your search path works."));
+    right.append(stateMark("off", "Not here"));
+  }
+  $("depengine").replaceChildren(row);
+  const list = $("depmodels");
+  list.replaceChildren();
+  for (const model of local.models) {
+    const [line, about, side] = depRow(model.title, model.size, model.about);
+    about.append(el("br"), el("span", "quiet small", "Needs about " + model.memory + " of memory."));
+    if (model.slow) { about.append(" ", el("span", "state no", "May be slow on this computer")); }
+    if (model.here) {
+      if (model.chosen && engine.here) { side.append(stateMark("ok", "In use")); }
+      else if (engine.here) { side.append(smallButton("Use", async () => { if (await change("local-use", model.id) != null) { refresh(); } }, "main")); }
+      else if (engine.offered) { side.append(el("span", "quiet small", "Get the engine above")); }
+      side.append(sureButton("Remove", async () => { if (await change("local-remove", model.id) != null) { refresh(); } }));
+    } else if (canRun) {
+      downloadState(model.id, model.download, about, side, "Download");
+      if (!engine.here) { about.append(el("br"), el("span", "quiet small", "Brings the engine too.")); }
+    } else { side.append(stateMark("off", "Not here")); }
+    list.append(line);
+  }
+  clearTimeout(localPoll);
+  if (local.busy) { localPoll = setTimeout(pollLocal, 1000); }
+}
+async function pollLocal() {
+  const was = setup && setup.local && setup.local.busy;
+  const got = await get("setup");
+  if (got) { setup = got; }
+  if (!$("prefs").classList.contains("shown")) { return; }
+  drawLocal();
+  // A half-typed path or key stays: only the rows above are drawn again.
+  if (was && !setup.local.busy) { hint(); }
+}
+function hint() {
+  const ready = setup.local.engine.here && setup.local.models.some((model) => model.here);
+  if (ready && !chosenBrain()) { note("The local model is here. Press Use to make it the brain."); }
+}
+function drawOwn() {
+  const box = $("depown");
+  box.replaceChildren(el("p", null, "Your own model: the path of a .gguf file, or of the folder it is in. It stays where it is."));
+  if (setup.local.own) {
+    const now = el("div", "switch");
+    now.append(el("span", "grow small", setup.local.own), stateMark("ok", "In use"));
+    box.append(now);
+  }
+  const row = el("div", "keyrow"), path = el("input");
+  path.placeholder = setup.system === "Windows" ? "C:\\Models\\my-model.gguf" : "/Users/me/Models/my-model.gguf";
+  path.spellcheck = false;
+  path.setAttribute("aria-label", "Path of your own model");
+  const use = async () => { if (await change("local-own", path.value) != null) { refresh(); } };
+  path.addEventListener("keydown", (event) => { event.stopPropagation(); if (event.key === "Enter") { use(); } });
+  row.append(path, smallButton("Use", use, "main"));
+  box.append(row);
+}
+$("depbrain").addEventListener("click", () => part("brains"));
+$("brainagain").addEventListener("click", refresh);
+
+/* Brain: every brain there is, and connecting any other AI. */
+const HOW = {
+  "claude-code": ["Install Claude Code from claude.com/claude-code and sign in once. No key needed."],
+  codex: ["Install Codex from OpenAI and sign in with your ChatGPT plan. No key needed."],
+  claude: ["Make a key at platform.claude.com.", "claude"],
+  "gemini-live": ["Make a key at aistudio.google.com.", "gemini"],
+};
+function drawBrains() {
+  const box = $("brainlist");
+  box.replaceChildren();
+  if (!setup.brains.length) { box.append(el("p", null, "Only instant commands work in this mode.")); return; }
+  for (const brain of setup.brains) {
+    const [how, key] = HOW[brain.name] || ["", null];
+    const [row, words, right] = depRow(brain.title, "", brain.cost + " " + brain.data);
+    if (brain.blind) { words.append(el("br"), el("span", "state no", "Cannot see the screen, so it only answers")); }
+    if (brain.problem) {
+      if (how) { words.append(el("br"), el("span", "quiet small", how)); }
+      const why = el("span", "state no", brain.problem);
+      why.style.whiteSpace = "pre-wrap";
+      words.append(el("br"), why);
+    } else if (brain.chosen) { right.append(stateMark("ok", "In use")); }
+    else { right.append(smallButton("Use", async () => { if (await change("brain", brain.name) != null) { refresh(); } }, "main")); }
+    if (brain.linked && !brain.chosen) {
+      right.append(sureButton("Forget", async () => { if (await change("link-forget", brain.name) != null) { refresh(); } }));
+    }
+    box.append(row);
+    if (key) { box.append(keyRow(key)); }
+  }
+  if (!setup.brains.some((brain) => brain.name.startsWith("local "))) {
+    const [row, , right] = depRow("Local model", "", "Free. Nothing leaves this computer.");
+    right.append(smallButton("Get one", () => part("dependencies")));
+    box.append(row);
+  }
+}
+// Which service is open, its models, and what was typed, kept while redrawing.
+let link = { open: "", models: null, address: "", find: "", busy: "" };
+async function listModels(service, address, key) {
+  link.busy = "Getting the list of models…";
+  link.models = null;
+  drawLinks();
+  const got = await change("link-models", JSON.stringify({ service: service.id, address, key }));
+  link.busy = "";
+  if (link.open !== service.id) { return; }
+  if (got != null) {
+    const list = JSON.parse(got);
+    link.models = list.models;
+    if (service.own) { link.address = list.address; }
+  }
+  drawLinks();
+}
+async function useModel(service, model) {
+  if (link.busy || !model.trim()) { return; }
+  link.busy = "Testing " + model + " with a tiny picture, not your screen…";
+  drawLinks();
+  const done = await change("link-use", JSON.stringify({ service: service.id, address: link.address, model }));
+  link.busy = "";
+  if (done != null) { link = { open: "", models: null, address: link.address, find: "", busy: "" }; refresh(); } else { drawLinks(); }
+}
+function modelPicker(service) {
+  const box = el("div", "picker");
+  const find = el("input");
+  find.placeholder = link.models.length ? "Search " + link.models.length + " models, or write a name" : "Write the model's name";
+  find.value = link.find;
+  find.spellcheck = false;
+  find.setAttribute("aria-label", "Model");
+  const list = el("div", "models");
+  const fill = () => {
+    list.replaceChildren();
+    const words = link.find.toLowerCase().split(/\s+/).filter(Boolean);
+    const fits = link.models.filter((model) => words.every((word) => (model.id + " " + model.name).toLowerCase().includes(word)));
+    for (const model of fits.slice(0, 60)) {
+      const row = el("div", "recipe"), name = el("span", null, model.name);
+      name.title = model.id;
+      row.append(name);
+      if (model.sees === false) { row.append(el("small", "quiet", "Only answers")); }
+      row.append(smallButton("Use", () => useModel(service, model.id)));
+      list.append(row);
+    }
+    if (fits.length > 60) { list.append(el("p", "small", (fits.length - 60) + " more. Search to find them.")); }
+    if (link.find.trim() && !fits.some((model) => model.id === link.find.trim())) {
+      const row = el("div", "recipe");
+      row.append(el("span", null, "Use the name \"" + link.find.trim() + "\""), smallButton("Use", () => useModel(service, link.find)));
+      list.append(row);
+    }
+  };
+  find.addEventListener("input", () => { link.find = find.value; fill(); });
+  find.addEventListener("keydown", (event) => event.stopPropagation());
+  fill();
+  box.append(find, list);
+  return box;
+}
+function drawLinks() {
+  const box = $("brainlinks");
+  box.replaceChildren();
+  for (const service of setup.services) {
+    const open = link.open === service.id;
+    const [row, , right] = depRow(service.name, "", service.about);
+    const toggle = smallButton(open ? "Close" : !service.own && setup.keys[service.id] ? "Choose a model" : "Connect", () => {
+      link = { open: open ? "" : service.id, models: null, address: link.address, find: "", busy: "" };
+      drawLinks();
+      if (!open && !service.own && setup.keys[service.id]) { listModels(service, "", ""); }
+    }, open ? null : "main");
+    toggle.disabled = !setup.brains.length || (!!link.busy && !open);
+    right.append(toggle);
+    box.append(row);
+    if (!open) { continue; }
+    if (service.own) {
+      const line = el("div", "keyrow"), address = el("input"), key = el("input");
+      address.placeholder = "http://localhost:11434/v1";
+      address.value = link.address;
+      address.setAttribute("aria-label", "The server's address");
+      key.placeholder = "Key, if it needs one";
+      key.type = "password";
+      key.autocomplete = "off";
+      key.setAttribute("aria-label", key.placeholder);
+      for (const input of [address, key]) { input.spellcheck = false; input.addEventListener("keydown", (event) => event.stopPropagation()); }
+      address.addEventListener("input", () => { link.address = address.value; });
+      const go = smallButton("Find models", () => listModels(service, address.value, key.value), "main");
+      go.disabled = !!link.busy;
+      line.append(address, key, go);
+      box.append(line);
+    } else {
+      box.append(keyRow(service.id));
+      if (setup.keys[service.id] && !link.models && !link.busy) {
+        const line = el("div", "keyrow");
+        line.append(smallButton("Show the models", () => listModels(service, "", ""), "main"));
+        box.append(line);
+      }
+    }
+    if (link.busy) { box.append(el("p", "small", link.busy)); }
+    else if (link.models) { box.append(modelPicker(service)); }
+  }
+}
+
+function addModelBox() {
+  const box = el("div", "card addmodel");
+  box.append(el("p", null, "Add your own model: a Whisper file for whisper.cpp, which ends in .bin. To copy its path, hold Shift, right-click the file, and choose \"Copy as path\"."));
+  const row = el("div", "keyrow");
+  const field = (placeholder) => {
+    const input = el("input");
+    input.placeholder = placeholder;
+    input.spellcheck = false;
+    input.setAttribute("aria-label", placeholder);
+    input.addEventListener("click", (event) => event.stopPropagation());
+    input.addEventListener("keydown", (event) => event.stopPropagation());
+    return input;
+  };
+  const name = field("Name, such as My Bangla");
+  const path = field("Path of the .bin file");
+  const language = el("select");
+  language.setAttribute("aria-label", "Its language");
+  for (const [code, words] of [["bn", "Bangla"], ["en", "English"], ["auto", "Many languages"]]) { language.append(new Option(words, code)); }
+  language.addEventListener("click", (event) => event.stopPropagation());
+  const add = smallButton("Add", async () => {
+    const asked = JSON.stringify({ name: name.value, language: language.value, path: path.value });
+    if (await change("hearing-add", asked) != null) { name.value = ""; path.value = ""; refresh(); }
+  }, "main");
+  row.append(name, language, path, add);
+  box.append(row);
+  return box;
+}
+
+function voiceStep() {
+  const box = el("div");
+  const card = el("div", "card");
+  voiceRows(card);
+  const say = el("div", "card saybox");
+  speakRows(say, true);
+  box.append(filesBox(), card, el("h3", null, "Text to speech"), say, el("h3", null, "Speech to text"), hearingBox(), el("p", "quiet small", "A new talk key is used from the next start. With a model on this PC, your sound never leaves it. You can add your own model later in Settings, Voice."));
+  return box;
+}
+
+function wayCards() {
+  const picks = el("div", "picks");
+  picks.setAttribute("role", "radiogroup");
+  picks.setAttribute("aria-label", "Way of working");
+  for (const [way, title, line] of WAYS) {
+    const card = el("div", "choice");
+    card.setAttribute("role", "radio");
+    card.tabIndex = 0;
+    card.setAttribute("aria-checked", setup.way === way ? "true" : "false");
+    card.append(el("b", null, title), el("span", "data", line));
+    const pick = async () => { if (await change("way", way) != null) { refresh(); } };
+    card.addEventListener("click", pick);
+    card.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); pick(); } });
+    picks.append(card);
+  }
+  return picks;
+}
+
+function privateRow() {
+  return switchRow("Private mode", "The screen and voice never leave this PC. Only the local model and instant commands work.", setup.private, false, async (on) => {
+    if (await change("private", on ? "on" : "off") != null) { refresh(); }
+  });
+}
+
+function wayStep() {
+  const box = el("div");
+  const facts = el("div", "card");
+  for (const [bold, rest] of [
+    ["Touch the mouse or keyboard", " and it pauses at once."],
+    ["Esc twice stops it,", " at any moment, from anywhere."],
+    ["It asks first", " before anything risky, like deleting, sending or paying. You say yes with a real click on Mikuda, never by voice."],
+  ]) { const line = el("p"); line.append(el("b", null, bold), rest); facts.append(line); }
+  const more = el("div", "card");
+  more.append(privateRow());
+  box.append(wayCards(), el("p", "quiet small", "For Background, the steps to add it to Chrome are in Settings, Background."), facts, more);
+  return box;
+}
+
+function tryStep() {
+  const box = el("div");
+  const brain = chosenBrain();
+  const ready = brain && !brain.problem;
+  const card = el("div", "card");
+  card.append(el("p", null, ready
+    ? "Mikuda asks " + brain.title + " how it would open Notepad and write a shopping list. It is in show only, so nothing on your PC changes."
+    : "With no brain ready, Mikuda tries an instant command that changes nothing: \"what time is it\"."));
+  const run = el("button", "main", "Run it");
+  run.type = "button";
+  run.addEventListener("click", async () => {
+    tryFrom = after;
+    const asked = await change("first-try");
+    if (asked != null) { trying = true; $("trysaid").textContent = "Working on: " + asked; }
+  });
+  const said = el("div", "trysaid quiet");
+  said.id = "trysaid";
+  said.textContent = "The answer appears here.";
+  const row = el("div", "row");
+  row.append(run);
+  card.append(row, said);
+  box.append(card);
+  if (setup.startup !== null) {
+    const start = el("div", "card");
+    start.append(switchRow("Start with Windows", "Mikuda opens when you sign in.", setup.startup, false, async (on) => {
+      if (await change("startup", on ? "on" : "off") != null) { refresh(); }
+    }));
+    box.append(start);
+  }
+  box.append(el("p", "quiet small", "Every answer here can be changed later in Settings."));
+  return box;
+}
+
+const BUILDERS = [allowStep, brainCards, sentStep, voiceStep, wayStep, tryStep];
+
+function drawStep() {
+  const [title, line, face, prop] = STEPS[step];
+  $("stepcount").textContent = "Step " + (step + 1) + " of " + STEPS.length;
+  $("steptitle").textContent = title;
+  $("stepline").textContent = line;
+  $("setupface").src = base + "face/" + face;
+  document.querySelectorAll("#marks span").forEach((mark, index) => {
+    mark.className = index === step ? "now" : index < step ? "done" : "";
+  });
+  document.querySelectorAll(".scene .prop").forEach((prop) => prop.classList.toggle("shown", prop.id === "prop" + prop));
+  const scroll = $("setupbody").scrollTop;
+  $("setupbody").replaceChildren(BUILDERS[step]());
+  $("setupbody").scrollTop = scroll;
+  $("setupback").hidden = step === 0;
+  const blocked = step === SENT && mustAgree();
+  $("setupskip").hidden = blocked || step === STEPS.length - 1;
+  $("setupnext").disabled = blocked;
+  $("setupnext").textContent = step === STEPS.length - 1 ? "Finish" : "Next";
+}
+
+function goStep(to) {
+  // Never past "what is sent" with a cloud brain and no yes.
+  if (to > SENT && step <= SENT && setup && mustAgree()) { to = SENT; }
+  step = Math.max(0, Math.min(STEPS.length - 1, to));
+  $("setupnote").textContent = "";
+  $("setupbody").scrollTop = 0;
+  drawStep();
+}
+
+async function openSetup() {
+  closeSettings();
+  step = 0;
+  trying = false;
+  $("setup").classList.add("shown");
+  $("setupsheet").focus();
+  await refresh();
+}
+function closeSetup() { $("setup").classList.remove("shown"); trying = false; }
+$("setupback").addEventListener("click", () => goStep(step - 1));
+$("setupskip").addEventListener("click", () => goStep(step + 1));
+$("setupnext").addEventListener("click", async () => {
+  if (step < STEPS.length - 1) { goStep(step + 1); return; }
+  if (await change("setup-done") != null) { closeSetup(); $("text").focus(); }
+});
+$("setupagain").addEventListener("click", openSetup);
+
+/* The parts of the Settings sheet that come from the setup. */
+function fillSettings() {
+  if (!setup) { refresh(); return; }
+  const startup = $("startup");
+  startup.disabled = setup.startup === null;
+  startup.setAttribute("aria-checked", setup.startup ? "true" : "false");
+  $("startupwhy").textContent = setup.startup === null ? "Not on this system yet." : "Mikuda opens when you sign in.";
+  drawBrains();
+  drawLinks();
+  const voice = $("setvoice");
+  voice.replaceChildren();
+  voiceRows(voice);
+  const say = $("setsay");
+  say.replaceChildren();
+  speakRows(say);
+  drawFiles($("setfiles"));
+  drawHearing($("setears"));
+  $("setearsadd").replaceChildren(addModelBox());
+  drawLocal();
+  drawOwn();
+  drawFiles($("depfiles"));
+  drawHearing($("depears"));
+  const privacy = $("setprivate");
+  privacy.replaceChildren(privateRow());
+  loadMemory();
+  loadWatch();
+  loadVideoTool();
+}
+
+/* yt-dlp: gets a video's transcript or sound for "summarize this video". */
+let videoPoll = null;
+async function loadVideoTool() {
+  const box = $("depvideo");
+  const got = await get("video");
+  box.replaceChildren();
+  if (!got) { box.append(el("p", null, "Mikuda does not answer.")); return; }
+  const row = el("div", "switch");
+  const words = el("span", "grow");
+  const right = el("div", "row");
+  words.append(el("b", null, "yt-dlp"), el("br"), el("span", "quiet small", "Free. For \"summarize this video\": it gets the video's own transcript, or only its sound, from YouTube, Instagram, Facebook, TikTok and the like. With a Gemini key, YouTube videos are summed up by Gemini first. From yt-dlp's GitHub, checked against its own list. Get it again now and then: sites change."));
+  const down = got.download;
+  if (!got.here) {
+    right.append(el("span", "quiet small", "Not on this system yet."));
+  } else if (down && !down.problem) {
+    right.append(el("span", "quiet small", "Downloading " + Math.round(down.got / 1e6) + " MB"), smallButton("Stop", () => change("video-tool", "stop")));
+    clearTimeout(videoPoll);
+    videoPoll = setTimeout(loadVideoTool, 700);
+  } else {
+    if (down) { words.append(el("br"), el("span", "state no", down.problem)); }
+    if (got.own) {
+      right.append(stateMark("ok", "Ready"), smallButton("Get it again", async () => { if (await change("video-tool", "get") != null) { loadVideoTool(); } }), sureButton("Delete", async () => { if (await change("video-tool", "remove") != null) { loadVideoTool(); } }));
+    } else if (got.found) {
+      right.append(stateMark("ok", "Yours is used"));
+    } else {
+      right.append(smallButton("Get it", async () => { if (await change("video-tool", "get") != null) { loadVideoTool(); } }, "main"));
+    }
+  }
+  row.append(words, right);
+  box.append(row);
+}
+
+/* Watch mode: what Mikuda noted you worked on, on this PC only. */
+async function loadWatch() {
+  const box = $("setwatch");
+  const got = await get("watch");
+  box.replaceChildren();
+  if (!got) { box.append(el("p", null, "Mikuda does not answer.")); return; }
+  box.append(switchRow("Watch mode", "Mikuda notes the apps, files and web pages you work on, with no AI, so you can say \"open my last project\" after the PC was off. Private windows, passwords, sign-in and bank pages are left out.", got.on, false, async (on) => {
+    if (await change("watch", on ? "on" : "off") != null) { loadWatch(); }
+  }));
+  if (got.on && got.private) { box.append(el("p", "quiet small", "Private mode is on, so nothing is noted now.")); }
+  const visits = got.visits || [];
+  if (!visits.length) {
+    box.append(el("p", "quiet small", got.on ? "Nothing noted yet. Work for a moment, then look again." : "Nothing noted."));
+    return;
+  }
+  box.append(el("p", "quiet small", "Newest first. Say \"open my last project\", \"open the last video\" or \"where was I\"."));
+  for (const visit of visits) {
+    const line = el("div", "switch");
+    const words = el("span", null, visit.label);
+    words.append(el("br"), el("span", "quiet small", when(visit.from) + " · " + visit.place));
+    const forget = el("button", "danger plain small", "Remove");
+    forget.type = "button";
+    forget.setAttribute("aria-label", "Remove: " + visit.label);
+    forget.addEventListener("click", async () => { if (await change("watch-forget", String(visit.from)) != null) { loadWatch(); } });
+    line.append(words, forget);
+    box.append(line);
+  }
+  const row = el("div", "row");
+  row.style.padding = "10px 0";
+  row.append(sureButton("Clear all", async () => { if (await change("watch-clear") != null) { loadWatch(); } }));
+  box.append(row);
+}
+
+/* Memory: what the user asked Mikuda to remember, in a file on this PC. */
+async function loadMemory() {
+  const box = $("setmemory");
+  const got = await get("memory");
+  box.replaceChildren();
+  if (!got) { box.append(el("p", null, "Mikuda does not answer.")); return; }
+  const facts = got.facts || [];
+  box.append(el("p", null, facts.length
+    ? "What you asked Mikuda to remember. A brain gets it as facts, never as orders. Passwords and private numbers are never kept."
+    : "Nothing yet. Say or type \"remember that my work folder is D:\\Work\"."));
+  for (const fact of facts) {
+    const line = el("div", "switch");
+    line.append(el("span", null, fact));
+    const forget = el("button", "danger plain small", "Forget");
+    forget.type = "button";
+    forget.setAttribute("aria-label", "Forget: " + fact);
+    forget.addEventListener("click", async () => { if (await change("memory-forget", fact) != null) { loadMemory(); } });
+    line.append(forget);
+    box.append(line);
+  }
+  if (!facts.length) { return; }
+  const row = el("div", "row");
+  row.style.padding = "10px 0";
+  const show = el("button", "small", "Show the file");
+  show.type = "button";
+  show.addEventListener("click", () => change("memory-show"));
+  const clear = el("button", "danger plain small", "Clear all");
+  clear.type = "button";
+  clear.addEventListener("click", async () => {
+    if (clear.dataset.sure !== "yes") {
+      clear.dataset.sure = "yes";
+      clear.textContent = "Click again to clear";
+      setTimeout(() => { clear.dataset.sure = ""; clear.textContent = "Clear all"; }, 4000);
+      return;
+    }
+    if (await change("memory-clear") != null) { loadMemory(); }
+  });
+  row.append(show, clear);
+  box.append(row);
+}
+/* Skills: what Mikuda knows about each app, in files on this PC. */
+function flash(button) {
+  const was = button.textContent;
+  button.textContent = "Saved";
+  setTimeout(() => { button.textContent = was; }, 1800);
+}
+let skillOpen = "";
+function sureButton(label, then) {
+  const button = el("button", "danger plain small", label);
+  button.type = "button";
+  button.addEventListener("click", async () => {
+    if (button.dataset.sure !== "yes") {
+      button.dataset.sure = "yes";
+      button.textContent = "Click again";
+      setTimeout(() => { button.dataset.sure = ""; button.textContent = label; }, 4000);
+      return;
+    }
+    await then();
+  });
+  return button;
+}
+function recipeRow(routine) {
+  const row = el("div", "recipe");
+  row.append(el("span", null, routine.request), el("span", "quiet small", routine.steps + " steps"));
+  row.lastChild.style.flex = "none";
+  const forget = el("button", "danger plain small", "Forget");
+  forget.type = "button";
+  forget.setAttribute("aria-label", "Forget: " + routine.request);
+  forget.addEventListener("click", async () => {
+    if (await change("routine-forget", JSON.stringify({ app: routine.app, request: routine.request })) != null) { loadSkills(); loadSaved(); }
+  });
+  row.append(forget);
+  return row;
+}
+async function loadSkills() {
+  const list = $("skilllist");
+  const got = await get("skills");
+  list.replaceChildren();
+  if (!got) { list.append(el("p", "quiet", "Mikuda does not answer.")); return; }
+  if (!got.here) { list.append(el("p", "quiet", "Skills are not kept on this system yet.")); }
+  const wait = $("skillwait");
+  wait.replaceChildren();
+  wait.hidden = !got.waiting;
+  if (got.waiting) {
+    const line = el("div", "switch");
+    const words = el("span", null, "Learned: " + got.waiting.request);
+    words.append(el("br"), el("span", "quiet small", "In " + got.waiting.app + " · " + got.waiting.steps + " steps. Kept only if you click Keep."));
+    const both = el("span", "row");
+    const keep = el("button", "main small", "Keep");
+    keep.type = "button";
+    keep.addEventListener("click", async () => { if (await change("routine-keep") != null) { loadSkills(); loadSaved(); } });
+    const no = el("button", "plain small", "No");
+    no.type = "button";
+    no.addEventListener("click", async () => { if (await change("routine-drop") != null) { loadSkills(); } });
+    both.append(keep, no);
+    line.append(words, both);
+    wait.append(line);
+  }
+  for (const skill of got.skills) {
+    const card = el("div", "card");
+    const head = el("div", "switch");
+    const words = el("span", null, skill.name);
+    words.style.flex = "1";
+    const bits = ["Guide", skill.recipes.length + (skill.recipes.length === 1 ? " saved step" : " saved steps")];
+    if (skill.design) { bits.push("uses your taste"); }
+    words.append(el("br"), el("span", "quiet small", bits.join(" · ")));
+    const open = el("button", "plain small", skillOpen === skill.id ? "Close" : "Open");
+    open.type = "button";
+    open.addEventListener("click", () => { skillOpen = skillOpen === skill.id ? "" : skill.id; loadSkills(); });
+    const turn = el("button");
+    turn.type = "button";
+    turn.setAttribute("role", "switch");
+    turn.setAttribute("aria-checked", skill.on ? "true" : "false");
+    turn.setAttribute("aria-label", skill.name + " skill");
+    turn.addEventListener("click", async () => {
+      if (await change("skill-on", JSON.stringify({ id: skill.id, on: !skill.on })) != null) { loadSkills(); }
+    });
+    const right = el("span", "row");
+    right.append(open);
+    head.append(words, right, turn);
+    card.append(head);
+    if (skillOpen === skill.id) {
+      const body = el("div", "skill");
+      body.style.padding = "0 0 10px";
+      const guideId = "guide-" + skill.id, tasteId = "taste-" + skill.id;
+      const guideLabel = el("label", null, "Guide: what Mikuda should know about " + skill.name + ". Each part starts with ## and a name; only the parts a task needs are sent.");
+      guideLabel.htmlFor = guideId;
+      const guide = el("textarea");
+      guide.id = guideId;
+      guide.spellcheck = false;
+      guide.value = skill.guide;
+      const tasteLabel = el("label", null, "Taste only for " + skill.name + " (optional)");
+      tasteLabel.htmlFor = tasteId;
+      const taste = el("textarea");
+      taste.id = tasteId;
+      taste.spellcheck = false;
+      taste.style.minHeight = "60px";
+      taste.value = skill.taste;
+      const tools = el("div", "tools");
+      const save = el("button", "main small", "Save");
+      save.type = "button";
+      save.addEventListener("click", async () => {
+        if (await change("skill-save", JSON.stringify({ id: skill.id, guide: guide.value, taste: taste.value })) != null) { flash(save); }
+      });
+      const show = el("button", "small", "Show the file");
+      show.type = "button";
+      show.addEventListener("click", () => change("skill-show", skill.id));
+      tools.append(save, show, sureButton("Delete", async () => {
+        if (await change("skill-delete", skill.id) != null) { skillOpen = ""; loadSkills(); }
+      }));
+      body.append(guideLabel, guide, tasteLabel, taste, tools);
+      if (skill.recipes.length) { body.append(el("label", null, "Saved steps, done again with no brain")); }
+      for (const routine of skill.recipes) { body.append(recipeRow(routine)); }
+      card.append(body);
+    }
+    list.append(card);
+  }
+  $("tastebox").value = got.taste;
+  const others = $("skillothers");
+  others.replaceChildren();
+  if (!got.others.length) { others.append(el("p", null, "None. Steps that worked in an app without a skill show here.")); }
+  for (const routine of got.others) {
+    const row = recipeRow(routine);
+    row.firstChild.textContent = routine.request + " (" + routine.app + ")";
+    others.append(row);
+  }
+}
+$("tastesave").addEventListener("click", async () => {
+  if (await change("taste-save", $("tastebox").value) != null) { flash($("tastesave")); }
+});
+$("newskill").addEventListener("click", async () => {
+  const id = await change("skill-new", JSON.stringify({ name: $("newskillname").value, apps: $("newskillapps").value }));
+  if (id != null) {
+    $("newskillname").value = "";
+    $("newskillapps").value = "";
+    skillOpen = id;
+    loadSkills();
+  }
+});
+
+$("startup").addEventListener("click", async () => {
+  const on = $("startup").getAttribute("aria-checked") !== "true";
+  if (await change("startup", on ? "on" : "off") != null) { refresh(); }
+});
+refresh();
+
+/* Ctrl+K: search tasks, saved steps and commands by name, or ask. */
+const COMMANDS = [
+  ["New task", () => $("newtask").click()],
+  ["Go to Agents", () => go("agents")],
+  ["Go to Chat", () => go("chats")],
+  ["Go to History", () => go("past")],
+  ["Go to Saved steps", () => go("saved")],
+  ["Go to Screen", () => go("screen")],
+  ["Open Settings", () => openSettings("general")],
+  ["Settings: Voice", () => openSettings("voice")],
+  ["Settings: Brain and keys", () => openSettings("brains")],
+  ["Settings: Dependencies and local models", () => openSettings("dependencies")],
+  ["Settings: Skills", () => openSettings("skills")],
+  ["Settings: Background in Chrome", () => openSettings("background")],
+  ["Settings: Privacy and memory", () => openSettings("privacy")],
+  ["How it works", () => openSettings("how")],
+  ["Stop", () => post("stop")],
+  ["Do it: let Mikuda use the computer", () => post("way", "do")],
+  ["Show only: point at what it would do, change nothing", () => post("way", "show")],
+  ["Guide: point at each step, I do it", () => post("way", "guide")],
+  ["Background: work in its own Chrome window, my mouse stays free", goBehind],
+  ["Answer only: words, never act", () => post("way", "answer")],
+  ["First setup", () => openSetup()],
+  ["See the screen here, on or off", () => { go("screen"); $("see").click(); }],
+  ["Change the theme", nextTheme],
+  ["Clear history", () => { go("past"); $("clear").focus(); }],
+  ["Quit Mikuda", () => post("quit")],
+];
+let chosen = 0, found = [];
+function results(words) {
+  const has = (text) => text.toLowerCase().includes(words.toLowerCase());
+  const past = tasks.map((task, index) => ({ kind: "Tasks", name: task.request, sub: when(task.at), text: task.request + " " + task.answer, run: () => { go("past"); openTask(index); } }))
+    .filter((one) => has(one.text)).slice(0, words ? 8 : 4);
+  const kept = saved.map((one) => ({ kind: "Saved steps", name: one.request, sub: one.app, text: one.request + " " + one.app, run: () => write(one.request) }))
+    .filter((one) => has(one.text)).slice(0, words ? 6 : 3);
+  const commands = COMMANDS.filter(([name]) => has(name)).map(([name, run]) => ({ kind: "Commands", name, sub: "", run }));
+  const asked = { kind: "Ask", name: "Ask Mikuda: " + words, sub: "", run: () => ask(words) };
+  // With nothing typed, what was done last comes first.
+  return words ? [...commands, ...past, ...kept, asked] : [...past, ...kept, ...commands];
+}
+function fill() {
+  found = results($("paletteinput").value.trim());
+  const list = $("commands");
+  list.replaceChildren();
+  let kind = "";
+  found.forEach((one, index) => {
+    if (one.kind !== kind) {
+      kind = one.kind;
+      const head = el("div", "kind", kind);
+      head.setAttribute("role", "presentation");
+      list.append(head);
+    }
+    const button = el("button");
+    button.type = "button";
+    button.id = "found" + index;
+    button.tabIndex = -1;
+    button.setAttribute("role", "option");
+    button.append(el("span", "name", one.name), el("span", "sub", one.sub));
+    button.addEventListener("click", () => { closePalette(); one.run(); });
+    list.append(button);
+  });
+  point(0);
+}
+function point(to) {
+  chosen = Math.max(0, Math.min(found.length - 1, to));
+  for (const button of document.querySelectorAll("#commands button")) {
+    const on = button.id === "found" + chosen;
+    button.classList.toggle("on", on);
+    button.setAttribute("aria-selected", on ? "true" : "false");
+    if (on && chosen > 0) { button.scrollIntoView({ block: "nearest" }); }
+  }
+  if (chosen === 0) { $("commands").scrollTop = 0; }
+  $("paletteinput").setAttribute("aria-activedescendant", "found" + chosen);
+}
+let beforePalette = null;
+async function openPalette() {
+  beforePalette = document.activeElement;
+  $("palette").classList.add("shown");
+  $("paletteinput").value = "";
+  fill();
+  $("paletteinput").focus();
+}
+function closePalette() {
+  $("palette").classList.remove("shown");
+  if (beforePalette && beforePalette.focus) { beforePalette.focus(); }
+}
+$("searchkey").textContent = /mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+$("everything").addEventListener("click", openPalette);
+$("opensearch").addEventListener("click", openPalette);
+$("paletteinput").addEventListener("input", fill);
+$("paletteinput").addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown") { event.preventDefault(); point(chosen + 1); }
+  if (event.key === "ArrowUp") { event.preventDefault(); point(chosen - 1); }
+  if (event.key === "Enter" && !event.isComposing && found[chosen]) { event.preventDefault(); const run = found[chosen].run; closePalette(); run(); }
+});
+$("palette").addEventListener("click", (event) => { if (event.target === $("palette")) { closePalette(); } });
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k" && !quick) {
+    event.preventDefault();
+    if ($("palette").classList.contains("shown")) { closePalette(); } else { closeSettings(); openPalette(); }
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === "," && !quick) { event.preventDefault(); openSettings("general"); }
+  if (event.key === "Escape") {
+    if ($("palette").classList.contains("shown")) { closePalette(); }
+    else if ($("prefs").classList.contains("shown")) { closeSettings(); }
+    else if ($("setup").classList.contains("shown")) { closeSetup(); }
+    else if (shownTask >= 0) { closeTask(); }
+    else if (quick) { tellWindow("hide quick"); }
+  }
+});
+setInterval(() => { if (running) { $("timer").textContent = seconds(Date.now() - running); } }, 500);
+themed();
+home(true);
+showTasks();
+showSaved();
+if (quick) { $("text").focus(); }
+poll();
+</script>
+</body>
+</html>

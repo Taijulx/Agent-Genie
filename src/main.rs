@@ -51,6 +51,14 @@ const HELP: &str = "Use: mikuda [--help | --version | app [--toggle] | start | d
                     try notepad|long|drag|ask|background|brain|voice|instant|app|screen-text|sizes]";
 
 fn main() -> ExitCode {
+    // The window belongs to Tauri now. Every other CLI command (doctor, mcp,
+    // brain, try, times, ...) keeps the existing code path unchanged.
+    let first = std::env::args().nth(1);
+    if first.is_none() || first.as_deref() == Some("app") || first.as_deref() == Some("start") {
+        agent_genie_lib::run();
+        return ExitCode::SUCCESS;
+    }
+
     system::current().find_programs();
     let words: Vec<String> = std::env::args_os()
         .skip(1)

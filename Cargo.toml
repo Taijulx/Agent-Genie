@@ -7,7 +7,29 @@ license = "MIT"
 repository = "https://github.com/ferdousmikdad/Mikuda"
 publish = false
 
+# Tauri v2 uses a library target for its desktop/mobile entry point. The
+# existing binary in src/main.rs keeps every CLI command working.
+[lib]
+name = "agent_genie_lib"
+path = "src/lib.rs"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# The hand-written WebView2 host is kept for reference and stays available on
+# Windows. Build without it for a pure Tauri app.
+default = ["legacy-webview2"]
+legacy-webview2 = []
+
 [dependencies]
+# Tauri v2 scaffold. Not target-gated: Android needs these too.
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-process = "2"
+
 base64 = "0.23.1"
 cosmic-text = "0.19.0"
 getrandom = "0.4.4"
@@ -85,6 +107,15 @@ security-framework = "3.7.0"
 # X11 in pure Rust: screens, pictures, XTest input and XInput2 watching (N9).
 # MIT or Apache.
 x11rb = { version = "0.13", features = ["randr", "xinput", "xtest"] }
+
+# These compile to nothing on Android/iOS, so keep them off those targets.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+
+[build-dependencies]
+tauri-build = { version = "2" }
 
 [dev-dependencies]
 tempfile = "3.27.0"

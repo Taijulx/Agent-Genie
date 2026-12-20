@@ -1,5 +1,8 @@
 //! Windows. Everything works in real pixels.
 
+// The hand-written WebView2 host stays for reference only. Without the
+// feature the trait's default implementations are used instead.
+#[cfg(feature = "legacy-webview2")]
 mod app_window;
 mod bin;
 mod browser;
@@ -10,6 +13,7 @@ mod job;
 mod library;
 mod media;
 mod names;
+#[cfg(feature = "legacy-webview2")]
 mod native_window;
 mod open;
 mod open_windows;
@@ -403,14 +407,17 @@ impl System for Windows {
         single::claim(close)
     }
 
+    #[cfg(feature = "legacy-webview2")]
     fn show_running(&self) -> bool {
         native_window::show_running()
     }
 
+    #[cfg(feature = "legacy-webview2")]
     fn app_window(&self, first: &str, quick: &str, shell: Sender<Shell>) -> Result<bool, String> {
         app_window::open(first, quick, shell)
     }
 
+    #[cfg(feature = "legacy-webview2")]
     fn show_window(&self, which: Shown) {
         native_window::show(which);
     }
