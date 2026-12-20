@@ -1,0 +1,185 @@
+name: Android debug APK
+
+# Builds a debug APK in the cloud. The Rust manifest lives at the repo root
+# (the hybrid layout); the Tauri CLI needs src-tauri/Cargo.toml. The prepare
+# step below creates CI-only copies so the checkout itself is untouched.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/tauri-v2-android
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      CI: true
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Rust stable with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: >-
+            aarch64-linux-android,
+            armv7-linux-androideabi,
+            x86_64-linux-android,
+            i686-linux-android
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages and accept licenses
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+
+      - name: Set up Android NDK r27b
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27b
+          add-to-path: true
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Install npm dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            # No package.json in this repo yet: install the CLI locally so
+            # npx tauri resolves it. Files stay untracked in CI.
+            npm install --no-save @tauri-apps/cli@2.13.1
+          fi
+
+      - name: Probe Tauri CLI and config resolution
+        run: |
+          npx tauri android init --help
+          npx tauri info || true
+
+      # The hybrid layout: Cargo.toml is at the root, tauri.conf.json is in
+      # src-tauri/. Tauri CLI v2 loads src-tauri/Cargo.toml and
+      # generate_context!() resolves paths from CARGO_MANIFEST_DIR, so we make
+      # CI-only copies that point back at the root sources. This is the least
+      # invasive reliable fix: no committed file is changed.
+      - name: Prepare standard src-tauri crate layout for the CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp Cargo.toml src-tauri/Cargo.toml
+          cp Cargo.lock src-tauri/Cargo.lock
+          mkdir -p src-tauri/assets
+          cp -r assets/. src-tauri/assets/
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path('src-tauri/Cargo.toml')
+          text = manifest.read_text()
+          # Build the same library, but from the root sources.
+          text = text.replace('path = "src/lib.rs"', 'path = "../src/lib.rs"')
+          text = text.replace('edition = "2024"', 'edition = "2024"\nbuild = "../build.rs"')
+          manifest.write_text(text)
+
+          # With CARGO_MANIFEST_DIR = src-tauri, these paths become local.
+          build = Path('build.rs')
+          text = build.read_text()
+          text = text.replace('config_path("src-tauri/tauri.conf.json")',
+                              'config_path("tauri.conf.json")')
+          text = text.replace('capabilities_path_pattern("src-tauri/capabilities/**/*.json")',
+                              'capabilities_path_pattern("capabilities/**/*.json")')
+          build.write_text(text)
+
+          lib = Path('src/lib.rs')
+          text = lib.read_text()
+          text = text.replace('generate_context!("src-tauri/tauri.conf.json")',
+                              'generate_context!("tauri.conf.json")')
+          lib.write_text(text)
+          PY
+
+          echo "Prepared CI manifest:"
+          grep -E '^(name|version|edition|build) =|^path =' src-tauri/Cargo.toml | head -10
+          echo "Config used by CLI:"
+          cat src-tauri/tauri.conf.json
+
+      - name: Initialize the Android project
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: npx tauri android init --ci --skip-targets-install
+
+      - name: Add Android permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          MANIFEST=src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          test -f "$MANIFEST"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path('src-tauri/gen/android/app/src/main/AndroidManifest.xml')
+          text = path.read_text()
+          wanted = [
+              'android.permission.INTERNET',
+              'android.permission.RECORD_AUDIO',
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.POST_NOTIFICATIONS',
+              'android.permission.WAKE_LOCK',
+          ]
+          lines = ''.join(
+              f'    <uses-permission android:name="{name}" />\n'
+              for name in wanted if f'android:name="{name}"' not in text
+          )
+          text = re.sub(r'(<manifest\b[^>]*>)', r'\1\n' + lines, text, count=1)
+          path.write_text(text)
+          print(text)
+          PY
+
+      - name: Build debug APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        # aarch64 first to keep the run short; drop --target for all four ABIs.
+        run: npx tauri android build --debug --apk --target aarch64
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-genie-android-debug-apk
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
+
+      - name: Upload generated Android project
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-genie-android-generated
+          path: src-tauri/gen/android/**
+          if-no-files-found: warn
