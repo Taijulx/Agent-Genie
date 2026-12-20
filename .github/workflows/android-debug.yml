@@ -84,15 +84,25 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
+      # The generated Gradle project runs `npm run tauri ...` from the repo
+      # root. Provide a CI-only package.json with that script; no committed
+      # frontend build is needed because frontend/ is plain static HTML.
       - name: Install npm dependencies
         run: |
+          cat > package.json <<'JSON'
+          {
+            "name": "agent-genie",
+            "private": true,
+            "version": "0.5.1",
+            "scripts": { "tauri": "tauri" }
+          }
+          JSON
           if [ -f package-lock.json ]; then
             npm ci
           else
-            # No package.json in this repo yet: install the CLI locally so
-            # npx tauri resolves it. Files stay untracked in CI.
             npm install --no-save @tauri-apps/cli@2.13.1
           fi
+          npm ls @tauri-apps/cli || true
 
       - name: Probe Tauri CLI and config resolution
         run: |
