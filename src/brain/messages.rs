@@ -103,8 +103,12 @@ pub fn ask(server: &Arc<Server>, body: Value) -> Receiver<Got> {
 /// The system's own HTTPS. Every agent that leaves this PC must be given it:
 /// ureq's default is not built in, and panics at the first https address.
 pub fn tls() -> TlsConfig {
+    #[cfg(not(mobile))]
+    let provider = TlsProvider::NativeTls;
+    #[cfg(mobile)]
+    let provider = TlsProvider::Rustls;
     TlsConfig::builder()
-        .provider(TlsProvider::NativeTls)
+        .provider(provider)
         .root_certs(RootCerts::PlatformVerifier)
         .build()
 }
@@ -153,12 +157,14 @@ fn new_agent(server: &Server) -> Agent {
 /// An error in words for the user. Never holds the key or the request.
 pub(super) fn no_connection(server: &Server, error: &ureq::Error) -> String {
     let name = server.name;
+    let unsafe_connection = || format!("I could not make a safe connection to {name}.");
     match error {
         ureq::Error::Timeout(_) => "The brain took too long to answer.".into(),
         _ if !server.cloud => format!("{name} does not answer. Is it running?"),
-        ureq::Error::Tls(_) | ureq::Error::NativeTls(_) => {
-            format!("I could not make a safe connection to {name}.")
-        }
+        ureq::Error::Tls(_) => unsafe_connection(),
+        // This variant only exists with the desktop native-tls feature.
+        #[cfg(not(mobile))]
+        ureq::Error::NativeTls(_) => unsafe_connection(),
         _ => format!("I cannot reach {name}. Check the internet."),
     }
 }

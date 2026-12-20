@@ -225,7 +225,10 @@ fn connect(url: &str, key: Option<&Secret>) -> Result<Socket, String> {
     // From here on nothing waits: reading and sending take turns.
     let raw = match socket.get_ref() {
         MaybeTlsStream::Plain(stream) => stream,
+        #[cfg(not(mobile))]
         MaybeTlsStream::NativeTls(stream) => stream.get_ref(),
+        #[cfg(mobile)]
+        MaybeTlsStream::Rustls(stream) => stream.get_ref(),
         _ => return Err(lost()),
     };
     raw.set_nonblocking(true).map_err(|_| lost())?;

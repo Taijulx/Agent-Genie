@@ -309,6 +309,9 @@ mod tests {
     fn it_uses_the_https_that_is_built_in() {
         let agent = agent();
         let provider = agent.config().tls_config().provider();
+        #[cfg(not(mobile))]
         assert_eq!(provider, ureq::tls::TlsProvider::NativeTls);
+        #[cfg(mobile)]
+        assert_eq!(provider, ureq::tls::TlsProvider::Rustls);
     }
 }
