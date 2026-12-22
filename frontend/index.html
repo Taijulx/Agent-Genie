@@ -888,6 +888,12 @@ window.chrome.webview = {
 const native = window.chrome.webview;
 const tellWindow = (word) => { native.postMessage(word); };
 
+/* Android status and system settings helpers (no-ops on desktop). */
+window.agentGenieAndroid = {
+  status: () => (invoke ? invoke("android_status") : Promise.resolve(null)),
+  openSettings: (which) => (invoke ? invoke("open_android_settings", { which }) : Promise.resolve()),
+};
+
 /* The page speaks to its host with fetch(base + what). Keep that protocol,
    but route it through Tauri commands instead of the local HTTP server. */
 const realFetch = window.fetch.bind(window);
@@ -1778,7 +1784,7 @@ async function refresh() {
   if ($("prefs").classList.contains("shown")) { fillSettings(); }
 }
 
-function store() { return setup && setup.system === "Windows" ? "Windows Credential Manager" : setup && setup.system === "Mac" ? "your Mac's Keychain" : "the system's safe store"; }
+function store() { return setup && setup.system === "Windows" ? "Windows Credential Manager" : setup && setup.system === "Mac" ? "your Mac's Keychain" : setup && setup.android ? "this app's private storage" : "the system's safe store"; }
 
 function stateMark(kind, text) { return el("span", "state " + kind, text); }
 

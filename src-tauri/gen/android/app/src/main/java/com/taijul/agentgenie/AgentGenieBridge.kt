@@ -1,7 +1,9 @@
 package com.taijul.agentgenie
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -9,9 +11,21 @@ import android.util.Log
 import android.view.accessibility.AccessibilityManager
 
 /**
- * Static helpers Rust can call later through JNI (Tauri Android plugin or
- * direct JNI). None of these enable acting yet; they only report status and
- * open system settings pages.
+ * Static helpers called from Rust through JNI.
+ *
+ * Rust obtains the application Context from ndk_context (initialized by
+ * tao::ndk_glue::onCreate before main), attaches the current thread to the
+ * JavaVM and calls these @JvmStatic methods. No generated Kotlin file needs
+ * to be modified.
+ *
+ * Screen capture, gestures and audio capture are NOT enabled yet: Abilities
+ * stays NONE in Rust until those paths are implemented and tested.
+ *
+ * Runtime permission requests (RECORD_AUDIO, POST_NOTIFICATIONS) need an
+ * Activity for ActivityCompat.requestPermissions() plus an
+ * onRequestPermissionsResult() callback. Until a Kotlin Activity hook is
+ * added, Rust only *checks* permissions and opens the equivalent system
+ * settings page via the open*Settings helpers below.
  */
 object AgentGenieBridge {
 
@@ -50,6 +64,47 @@ object AgentGenieBridge {
         Log.i(TAG, "Opening overlay permission settings")
         val intent = Intent(
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
+
+    @JvmStatic
+    fun hasRecordAudioPermission(context: Context): Boolean =
+        AudioCaptureHelper.hasRecordAudioPermission(context)
+
+    @JvmStatic
+    fun hasNotificationPermission(context: Context): Boolean {
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        Log.d(TAG, "hasNotificationPermission -> $granted")
+        return granted
+    }
+
+    @JvmStatic
+    fun openNotificationSettings(context: Context) {
+        val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Settings.ACTION_APP_NOTIFICATION_SETTINGS
+        else
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        val intent = Intent(action).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            } else {
+                data = Uri.parse("package:${context.packageName}")
+            }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        Log.i(TAG, "Opening notification settings")
+        context.startActivity(intent)
+    }
+
+    @JvmStatic
+    fun openAppSettings(context: Context) {
+        Log.i(TAG, "Opening app settings")
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.parse("package:${context.packageName}")
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
