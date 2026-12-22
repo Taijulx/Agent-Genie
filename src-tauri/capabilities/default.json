@@ -8,6 +8,8 @@
     "allow-window-word",
     "allow-host-get",
     "allow-host-post",
-    "allow-ping"
+    "allow-ping",
+    "allow-android-status",
+    "allow-open-android-settings"
   ]
 }

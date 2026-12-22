@@ -36,6 +36,8 @@ fn main() {
                 "host_get",
                 "host_post",
                 "ping",
+                "android_status",
+                "open_android_settings",
             ])),
     )
     .expect("failed to run tauri-build");

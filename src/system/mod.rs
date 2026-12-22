@@ -43,6 +43,11 @@ mod windows;
 #[cfg(target_os = "android")]
 use android::Android as Current;
 
+/// JNI bridge status helpers on Android.
+#[cfg(mobile)]
+#[allow(unused_imports)] // used by the Tauri lib, not by the CLI binary
+pub use android::bridge;
+
 /// Give the mobile backend its app-private folder, from Tauri setup.
 #[cfg(mobile)]
 #[allow(dead_code)] // called by the Tauri lib, not by the CLI binary

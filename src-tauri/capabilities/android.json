@@ -5,6 +5,8 @@
   "platforms": ["android"],
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "allow-android-status",
+    "allow-open-android-settings"
   ]
 }

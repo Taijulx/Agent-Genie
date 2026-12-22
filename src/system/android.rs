@@ -167,3 +167,146 @@ impl System for Android {
         Err("Opening apps is not built on Android yet.".into())
     }
 }
+
+/// JNI status helpers for `com.taijul.agentgenie.AgentGenieBridge`.
+///
+/// `tao::ndk_glue::onCreate` initializes `ndk_context` with the application
+/// `Context` before Rust `main` starts, so we can pass that context to the
+/// Kotlin static methods without modifying any generated Kotlin file. All
+/// calls use `attach_current_thread` + `with_local_frame` so refs are freed.
+#[cfg(mobile)]
+#[allow(dead_code)] // called by the Tauri lib, not by the CLI binary
+pub mod bridge {
+    use jni::{JNIEnv, objects::JObject, sys::jobject};
+    use ndk_context::android_context;
+    use serde_json::{Value, json};
+
+    const CLASS: &str = "com/taijul/agentgenie/AgentGenieBridge";
+    const CTX: &str = "Landroid/content/Context;";
+
+    fn with_env<T>(
+        call: impl FnOnce(&mut JNIEnv<'_>, jobject) -> jni::errors::Result<T>,
+    ) -> Result<T, String> {
+        let context = android_context();
+        let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) }
+            .map_err(|e| format!("JNI JavaVM: {e}"))?;
+        let mut env = vm
+            .attach_current_thread()
+            .map_err(|e| format!("JNI attach: {e}"))?;
+        env.with_local_frame(16, |env| call(env, context.context() as jobject))
+            .map_err(|e| format!("JNI call: {e}"))
+    }
+
+    fn string(
+        env: &mut JNIEnv<'_>,
+        value: jni::objects::JString<'_>,
+    ) -> jni::errors::Result<String> {
+        Ok(env.get_string(&value)?.into())
+    }
+
+    /// The global application Context from ndk_context is alive for the whole
+    /// process; borrow it as a JObject only inside `with_env`'s local frame.
+    fn context_arg<'local>(ctx: jobject) -> JObject<'local> {
+        // SAFETY: `ctx` is the raw GlobalRef pointer stored by tao/ndk-glue
+        // and is never freed while the app runs.
+        unsafe { JObject::from_raw(ctx) }
+    }
+
+    /// The values returned by the `android_status` Tauri command.
+    pub fn status() -> Value {
+        let api_level = with_env(|env, _| {
+            env.call_static_method(CLASS, "getAndroidApiLevel", "()I", &[])?
+                .i()
+        })
+        .ok();
+        let accessibility = with_env(|env, ctx| {
+            env.call_static_method(
+                CLASS,
+                "isAccessibilityEnabled",
+                format!("({CTX})Z"),
+                &[(&context_arg(ctx)).into()],
+            )?
+            .z()
+        })
+        .ok();
+        let overlay = with_env(|env, ctx| {
+            env.call_static_method(
+                CLASS,
+                "hasOverlayPermission",
+                format!("({CTX})Z"),
+                &[(&context_arg(ctx)).into()],
+            )?
+            .z()
+        })
+        .ok();
+        let record_audio = with_env(|env, ctx| {
+            env.call_static_method(
+                CLASS,
+                "hasRecordAudioPermission",
+                format!("({CTX})Z"),
+                &[(&context_arg(ctx)).into()],
+            )?
+            .z()
+        })
+        .ok();
+        let notifications = with_env(|env, ctx| {
+            env.call_static_method(
+                CLASS,
+                "hasNotificationPermission",
+                format!("({CTX})Z"),
+                &[(&context_arg(ctx)).into()],
+            )?
+            .z()
+        })
+        .ok();
+        let device = with_env(|env, _| {
+            let value = env
+                .call_static_method(CLASS, "getDeviceInfo", "()Ljava/lang/String;", &[])?
+                .l()?;
+            string(env, value.into())
+        })
+        .ok();
+        let version = with_env(|env, ctx| {
+            let value = env
+                .call_static_method(
+                    CLASS,
+                    "getVersionName",
+                    format!("({CTX})Ljava/lang/String;"),
+                    &[(&context_arg(ctx)).into()],
+                )?
+                .l()?;
+            string(env, value.into())
+        })
+        .ok();
+        json!({
+            "apiLevel": api_level,
+            "accessibility": accessibility,
+            "overlay": overlay,
+            "recordAudio": record_audio,
+            "notifications": notifications,
+            "device": device,
+            "version": version,
+        })
+    }
+
+    /// Open an Android system settings page. `which` is one of
+    /// "accessibility", "overlay", "notifications", "app".
+    pub fn open_settings(which: &str) -> Result<(), String> {
+        let method = match which {
+            "accessibility" => "openAccessibilitySettings",
+            "overlay" => "openOverlaySettings",
+            "notifications" => "openNotificationSettings",
+            "app" => "openAppSettings",
+            other => return Err(format!("Unknown Android settings page: {other}")),
+        };
+        with_env(|env, ctx| {
+            env.call_static_method(
+                CLASS,
+                method,
+                format!("({CTX})V"),
+                &[(&context_arg(ctx)).into()],
+            )?;
+            Ok(())
+        })
+    }
+}

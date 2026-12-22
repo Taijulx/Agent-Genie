@@ -123,6 +123,8 @@ pub fn run() {
             host_get,
             host_post,
             ping,
+            android_status,
+            open_android_settings,
         ])
         // The config is not beside Cargo.toml; it is in src-tauri/.
         .run(tauri::generate_context!("src-tauri/tauri.conf.json"))
@@ -225,7 +227,13 @@ fn host_get(what: String, host: State<'_, Host>) -> Result<Value, String> {
     if answer.status != 200 {
         return Err(String::from_utf8_lossy(&answer.body).into_owned());
     }
-    serde_json::from_slice(&answer.body).map_err(|e| e.to_string())
+    let mut value: Value = serde_json::from_slice(&answer.body).map_err(|e| e.to_string())?;
+    if what == "setup"
+        && let Some(object) = value.as_object_mut()
+    {
+        object.insert("android".into(), android_status());
+    }
+    Ok(value)
 }
 
 /// `post("...")` from the page, answered by the real window state machine.
@@ -251,4 +259,34 @@ fn host_post(
 #[tauri::command]
 fn ping() -> String {
     "pong".into()
+}
+
+/// Status reported by the Kotlin bridge. On desktop there is no bridge.
+#[tauri::command]
+fn android_status() -> Value {
+    #[cfg(mobile)]
+    {
+        system::bridge::status()
+    }
+    #[cfg(not(mobile))]
+    {
+        Value::Null
+    }
+}
+
+/// Open an Android system settings page: "accessibility", "overlay",
+/// "notifications" or "app". Runtime permission *requests* still need an
+/// Activity; opening settings is the safe no-Activity path for now.
+#[tauri::command]
+fn open_android_settings(which: String) -> Result<(), String> {
+    #[cfg(mobile)]
+    {
+        system::bridge::open_settings(&which)
+    }
+    #[cfg(not(mobile))]
+    {
+        Err(format!(
+            "Android settings are not available here ({which})."
+        ))
+    }
 }
