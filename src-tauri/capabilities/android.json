@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/android-schema.json",
+  "identifier": "android",
+  "description": "Minimal core permissions for the Android WebView bridge.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": [
+    "core:default"
+  ]
+}
