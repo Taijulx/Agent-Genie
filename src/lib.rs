@@ -54,7 +54,7 @@ mod tests;
 use std::sync::{
     Arc, Mutex,
     atomic::AtomicBool,
-    mpsc::{Receiver, Sender, channel},
+    mpsc::{Sender, channel},
 };
 
 use serde_json::{Value, json};
@@ -77,8 +77,6 @@ use crate::{
 struct Host {
     /// Owns the same settings, history, skills and guard as the old page.
     window: Arc<window::Window>,
-    /// Keep the request line open; the page may send typed tasks to it.
-    _requests: Mutex<Receiver<String>>,
     /// A second sender, so the one inside Parts cannot close the line.
     _ask: Sender<String>,
 }
@@ -107,6 +105,13 @@ pub fn run() {
 
     builder
         .setup(|app| {
+            #[cfg(mobile)]
+            {
+                // App-private storage: no Windows registry, no %APPDATA%.
+                let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                crate::system::set_storage_root(dir);
+            }
             app.manage(make_host()?);
             // The old page listens on `message`; the shim maps that to
             // event.listen("host-message", ...).
@@ -163,11 +168,29 @@ fn make_host() -> Result<Host, String> {
         quit: Arc::new(AtomicBool::new(false)),
     };
     let (window, _first) = window::Window::open(parts)?;
-    Ok(Host {
-        window,
-        _requests: Mutex::new(requests),
-        _ask: ask,
-    })
+    // Answer typed requests locally. On mobile this is the instant path: no
+    // brain and no screen control are needed for the first-try question.
+    let answering = window.clone();
+    std::thread::spawn(move || {
+        while let Ok(request) = requests.recv() {
+            let text = request.trim();
+            let answer = if text.contains("what time") || text.contains("time is it") {
+                local_time_answer()
+            } else {
+                "I can answer simple questions here. Acting on the screen is not \
+                 built on this device yet."
+                    .to_string()
+            };
+            answering.say(&answer);
+        }
+    });
+    Ok(Host { window, _ask: ask })
+}
+
+/// A local clock answer, without any desktop API.
+fn local_time_answer() -> String {
+    let seconds = system::current().local_time().unwrap_or(0);
+    format!("It is {:02}:{:02}.", seconds / 3600, seconds / 60 % 60)
 }
 
 /// The four words the old page sent through `window.chrome.webview.postMessage`.

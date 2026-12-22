@@ -516,6 +516,13 @@ impl Window {
         self.answer(&raw)
     }
 
+    /// Put a local answer on the page, exactly as a finished task would.
+    #[allow(dead_code)] // used by the Tauri library, not by the CLI binary
+    pub fn say(&self, text: &str) {
+        self.story.add(Who::Mikuda, text, None);
+        self.parts.panel.announce(text);
+    }
+
     /// Whether this is the first address, used now for the only time.
     fn first(&self, path: &str) -> bool {
         let mut once = self.once.lock().unwrap_or_else(|e| e.into_inner());
@@ -981,7 +988,9 @@ impl Window {
             }
             _ => {}
         }
-        if !guard.pressed_lately() {
+        // Where Mikuda cannot act on the screen, config and typed answers
+        // are harmless local work and must not need a user watcher.
+        if !guard.pressed_lately() && system.abilities().may_act() {
             return Answer::text(
                 403,
                 if guard.heard_any() {

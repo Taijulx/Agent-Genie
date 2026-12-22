@@ -1,10 +1,14 @@
-//! Android scaffold backend.
+//! Android backend.
 //!
-//! This is only enough to let the Tauri scaffold compile. It deliberately
-//! reports no abilities: screen, input and user watching are not built yet, so
-//! Mikuda must not act on Android. See docs/describe/safety.md.
+//! Screen, input and user watching are deliberately absent, so Mikuda must not
+//! act on Android. Local settings and API keys are different: they live in the
+//! app's private config folder, which needs no dangerous permission.
 
 use std::{
+    collections::HashMap,
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
     sync::OnceLock,
     time::{Duration, Instant},
 };
@@ -15,6 +19,50 @@ use crate::{
     input::Input,
     screen::{Monitor, Picture},
 };
+
+static ROOT: OnceLock<PathBuf> = OnceLock::new();
+
+/// Called once from Tauri setup with `app.path().app_config_dir()`.
+#[allow(dead_code)] // called by the Tauri lib, not by the CLI binary
+pub fn set_root(path: PathBuf) {
+    let _ = ROOT.set(path);
+}
+
+fn root() -> Option<&'static Path> {
+    ROOT.get().map(PathBuf::as_path)
+}
+
+fn file(name: &str) -> Option<PathBuf> {
+    Some(root()?.join(name))
+}
+
+/// A small JSON map, written through a temp file so a crash cannot half it.
+fn read_map(name: &str) -> HashMap<String, String> {
+    file(name)
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn write_map(name: &str, map: &HashMap<String, String>) -> Result<(), String> {
+    let path = file(name).ok_or("No app config folder yet.")?;
+    let tmp = path.with_extension("tmp");
+    let mut out = fs::File::create(&tmp).map_err(|e| e.to_string())?;
+    out.write_all(
+        serde_json::to_string(map)
+            .map_err(|e| e.to_string())?
+            .as_bytes(),
+    )
+    .map_err(|e| e.to_string())?;
+    out.sync_all().map_err(|e| e.to_string())?;
+    drop(out);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&tmp, fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
+    }
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())
+}
 
 pub struct Android;
 
@@ -34,6 +82,41 @@ impl System for Android {
 
     fn sleep(&self, time: Duration) {
         std::thread::sleep(time);
+    }
+
+    fn data_folder(&self) -> Option<PathBuf> {
+        root().map(|path| path.to_path_buf())
+    }
+
+    fn secret(&self, name: &str) -> Option<String> {
+        read_map("secrets.json").remove(name)
+    }
+
+    fn keep_secret(&self, name: &str, value: Option<&str>) -> Result<(), String> {
+        let mut map = read_map("secrets.json");
+        match value {
+            Some(value) => {
+                map.insert(name.to_string(), value.to_string());
+            }
+            None => {
+                map.remove(name);
+            }
+        }
+        write_map("secrets.json", &map)
+    }
+
+    fn local_time(&self) -> Option<u32> {
+        #[cfg(mobile)]
+        unsafe {
+            let now = libc::time(std::ptr::null_mut());
+            let mut tm: libc::tm = std::mem::zeroed();
+            if libc::localtime_r(&now, &mut tm).is_null() {
+                return None;
+            }
+            Some(tm.tm_hour as u32 * 3600 + tm.tm_min as u32 * 60 + tm.tm_sec as u32)
+        }
+        #[cfg(not(mobile))]
+        None
     }
 
     fn monitors(&self) -> Result<Vec<Monitor>, String> {

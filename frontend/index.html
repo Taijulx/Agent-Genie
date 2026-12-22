@@ -364,6 +364,15 @@ button:disabled { opacity: .45; cursor: default; }
 .trysaid { white-space: pre-wrap; padding: 12px 0; }
 .talkkey { display: flex; gap: 6px; }
 .talkkey input { width: 140px; }
+/* Narrow portrait screens: keep the talk-key words in a normal paragraph
+   instead of squeezing them into a one-word column. */
+@media (max-width: 520px) {
+  .switch { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .switch > span { flex: 1 1 100%; min-width: 0; }
+  .talkkey, .keyrow { width: 100%; }
+  .talkkey input { flex: 1; width: auto; min-width: 110px; }
+  .keyrow input { min-width: 0; }
+}
 #palette .sheet { width: min(620px, 92%); background: var(--card); animation: rise var(--move) ease-out; }
 .palettetop { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--quiet); }
 #paletteinput { flex: 1; min-width: 0; border: 0; border-radius: 0; padding: 16px 0; font-size: 15px; background: transparent; color: var(--words); }
@@ -852,6 +861,9 @@ body.quick .ways button svg { display: none; }
    bridges are mapped onto Tauri here: chrome.webview.postMessage -> invoke,
    and "message" events -> event.listen. No other page code is changed. */
 const base = "/";
+// The old host generated faces over HTTP. A static inline face keeps the
+// WebView happy on Android, where there is no local face server.
+const FACE_SVG = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Ccircle%20cx='20'%20cy='20'%20r='18'%20fill='%23e8d9b0'/%3E%3Ccircle%20cx='14'%20cy='17'%20r='2'%20fill='%230e78ff'/%3E%3Ccircle%20cx='26'%20cy='17'%20r='2'%20fill='%230e78ff'/%3E%3Cpath%20d='M13%2026q7%206%2014%200'%20stroke='%230e78ff'%20stroke-width='2'%20fill='none'/%3E%3C/svg%3E";
 const quick = document.body.classList.contains("quick");
 if (!quick) { history.replaceState(null, "", base); }
 const $ = (id) => document.getElementById(id);
@@ -884,15 +896,21 @@ window.fetch = async (url, options) => {
   if (path.startsWith(base)) {
     const what = path.slice(base.length).replace(/\/$/, "");
     const body = options && options.body ? String(options.body) : "";
-    if (options && options.method === "POST") {
-      await invoke("host_post", { what, body });
-      return new Response("", { status: 200 });
+    try {
+      if (options && options.method === "POST") {
+        await invoke("host_post", { what, body });
+        return new Response("", { status: 200 });
+      }
+      const value = await invoke("host_get", { what });
+      return new Response(JSON.stringify(value), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    } catch (error) {
+      // Let the page show Rust's own error (setupnote / banner), not a generic
+      // "Mikuda does not answer." from a rejected promise.
+      return new Response(String(error || "Mikuda does not answer."), { status: 400 });
     }
-    const value = await invoke("host_get", { what });
-    return new Response(JSON.stringify(value), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
   }
   return realFetch(url, options);
 };
@@ -1102,7 +1120,7 @@ function add(line, chat) {
       const av = document.createElement("img");
       av.className = "av";
       av.alt = "";
-      av.src = base + "face/idle";
+      av.src = FACE_SVG;
       const by = document.createElement("span");
       by.className = "by";
       by.textContent = "Mikuda";
@@ -1408,7 +1426,7 @@ function show(now) {
   }
   if (now.mood !== mood) {
     mood = now.mood;
-    for (const id of ["face", "headface", "chatface", "cardface", "agentface", "helloface"]) { $(id).src = base + "face/" + mood; }
+    for (const id of ["face", "headface", "chatface", "cardface", "agentface", "helloface"]) { $(id).src = FACE_SVG; }
   }
   const name = STATES[now.state] || now.state;
   $("state").textContent = name;
@@ -2472,7 +2490,7 @@ function drawStep() {
   $("stepcount").textContent = "Step " + (step + 1) + " of " + STEPS.length;
   $("steptitle").textContent = title;
   $("stepline").textContent = line;
-  $("setupface").src = base + "face/" + face;
+  $("setupface").src = FACE_SVG;
   document.querySelectorAll("#marks span").forEach((mark, index) => {
     mark.className = index === step ? "now" : index < step ? "done" : "";
   });

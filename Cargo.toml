@@ -115,6 +115,8 @@ tungstenite = { version = "0.30.0", default-features = false, features = ["hands
 ureq = { version = "3.6.0", default-features = false, features = ["native-tls-no-default"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
+# Local clock for instant answers; tiny, already in the tree elsewhere.
+libc = "0.2"
 # Android has no system OpenSSL: native-tls pulls openssl-sys, which cannot
 # cross-compile. Use rustls instead. MIT or Apache.
 tungstenite = { version = "0.30.0", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }

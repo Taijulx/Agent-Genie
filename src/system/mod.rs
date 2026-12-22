@@ -42,6 +42,16 @@ mod windows;
 
 #[cfg(target_os = "android")]
 use android::Android as Current;
+
+/// Give the mobile backend its app-private folder, from Tauri setup.
+#[cfg(mobile)]
+#[allow(dead_code)] // called by the Tauri lib, not by the CLI binary
+pub fn set_storage_root(path: PathBuf) {
+    #[cfg(target_os = "android")]
+    android::set_root(path);
+    #[cfg(not(target_os = "android"))]
+    let _ = path;
+}
 #[cfg(target_os = "linux")]
 use linux::Linux as Current;
 #[cfg(target_os = "macos")]

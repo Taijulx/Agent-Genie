@@ -2378,6 +2378,7 @@ dependencies = [
  "getrandom 0.4.4",
  "image",
  "jpeg-encoder",
+ "libc",
  "objc2",
  "objc2-app-kit",
  "objc2-core-foundation",
